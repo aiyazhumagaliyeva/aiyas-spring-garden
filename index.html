@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aiya’s Spring Garden</title>
+<meta name="claude:search" content="Aiya's Spring Garden: an interactive flower garden on a white page. Grainy yellow, red, pink, blue and purple flowers grow on a soft green field and lean as the cursor moves through them. Moving the mouse blows wind through the flowers. Picked flowers stand in a glass of water; a click on it opens a studio to arrange the bouquet, photograph it and save a JPEG. Type a name in the bar and a flower made from that name's letters and sounds grows and stays. A name flower generator, digital garden, guest book.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Beth+Ellen&display=swap">
+<style>
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.9' numOctaves='3' seed='4403' stitchTiles='stitch'/%3E%3CfeColorMatrix type='luminanceToAlpha'/%3E%3CfeComponentTransfer result='a'%3E%3CfeFuncA type='discrete' tableValues='1 0'/%3E%3C/feComponentTransfer%3E%3CfeFlood flood-color='%23fff' flood-opacity='.2'/%3E%3CfeComposite operator='in' in2='a'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23n)'/%3E%3C/svg%3E");--green:#467913;--bar:#efefef;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#000;font:18px/1.3 Helvetica,Arial,sans-serif}
+#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#stage>*{position:absolute;pointer-events:none}
+/* the green ellipse from Figma; its grain is white, so it can lie over the whole page */
+#ground{left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;background:radial-gradient(closest-side,#a4c94e,#fff)}
+#noise{inset:0;background:var(--grain) 0 0/128px}
+#gl{inset:0;width:100%;height:100%}
+#tag{left:0;top:0;font:11px/1.2 Helvetica,Arial,sans-serif;color:var(--green);white-space:nowrap;opacity:0;transition:opacity .25s;padding:4px 9px;border-radius:20px;background:#fff}
+h1{margin:0;font:inherit}
+header{position:fixed;left:4px;right:8px;top:12px;display:flex;justify-content:space-between;align-items:baseline;pointer-events:none}
+nav{display:flex}
+#home,#about,#wallgo{pointer-events:auto;height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:var(--green);transition:opacity .15s}
+#home{font:400 25px/44px "Beth Ellen",cursive;white-space:nowrap;color:#8bc94e;filter:url(#soft)}
+#about,#wallgo{font:15px/44px Helvetica,Arial,sans-serif}
+#home,#home:focus,#home:focus-visible{outline:0!important}nav button:hover{opacity:.6}nav button:active{opacity:.4}
+form{position:fixed;left:50%;bottom:max(20px,calc(74px*var(--s,1)));transform:translateX(-50%);width:min(320px,calc(100vw - 32px));display:flex;gap:6px;align-items:center}
+#name{flex:1;min-width:0;height:34px;border:0;outline:0;border-radius:50px;background:var(--bar);padding:0 16px;font:14px/1.3 Helvetica,Arial,sans-serif;color:#000}
+#name::placeholder{color:#000;opacity:.38}
+@media(pointer:coarse){#name{font-size:16px}}
+#go{position:relative;flex:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#b9d676;transition:transform .16s ease-out,background .15s}
+#go::after{content:"";position:absolute;inset:-6px}
+#go:hover{background:#8fb544}
+#go:active,#go.on{transform:scale(.793)}
+#go svg{display:block;width:21px;height:21px;margin:auto}
+#go:focus-visible,nav button:focus-visible,.shut:focus-visible{outline:3px solid #8bc94e;outline-offset:3px}
+#say{position:absolute;left:16px;right:0;bottom:calc(100% + 8px);margin:0;font-size:13px;color:var(--green);text-shadow:0 0 5px #fff,0 0 5px #fff}
+/* the glass card from Figma: 842 px wide in a 1512 px frame */
+dialog{border:0;border-radius:40px;padding:58px 34px 55px 33px;width:min(842px,56vw);min-width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:#000;background:#d9d9d957;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px #ffffff80,inset 6px 8px 22px -12px #0000001f}
+dialog:focus{outline:0}
+dialog::backdrop{background:none}
+dialog h2{margin:0 0 10px;font:700 17px/1.55 Helvetica,Arial,sans-serif}
+dialog p{margin:0 0 14px;font-size:17px;line-height:1.55}
+dialog p+h2{margin-top:30px}dialog p:last-child{margin:0}
+dialog a{color:var(--green)}
+@media(min-width:760px) and (min-height:720px){dialog{translate:0 -5.9dvh}}
+.shut{position:absolute;right:20px;top:20px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
+.shut::after{content:"";position:absolute;inset:-4px}.shut:hover{opacity:.5}
+@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}form{bottom:28px}}
+@media(max-width:600px){dialog{border-radius:28px;padding:48px 22px 30px}.shut{right:14px;top:14px}dialog h2,dialog p{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* studio */
+#pool{left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;opacity:0;background:radial-gradient(closest-side,#8cc4fa,#8cc4fa00)}
+#studio{position:fixed;inset:0;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
+.studio #studio{visibility:visible;opacity:1;transition:opacity .35s .3s}
+.studio form,.studio nav,.wall nav,.wall form{visibility:hidden}
+#leave{position:fixed;z-index:3;left:16px;top:64px;display:none;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#b9d676;transition:background .15s,transform .16s ease-out}#leave svg{width:21px;height:21px;margin:auto;transform:scaleX(-1)}#leave:hover{background:#8fb544}#leave:active{transform:scale(.8)}#leave::after{content:"";position:absolute;inset:-6px}
+.studio #leave,.wall #leave{display:flex}body:has(dialog[open]) #leave{visibility:hidden}
+#desk{position:absolute;left:0;right:0;bottom:max(20px,calc(74px*var(--s,1)));display:grid;justify-items:center;gap:10px;font-size:13px;color:#4a5a63}
+#desk p,#shot p{margin:0}
+.pill{pointer-events:auto;height:36px;padding:0 18px;border:0;border-radius:50px;background:#b9d676;color:#1f3a08;font:14px/1 Helvetica,Arial,sans-serif;transition:background .15s}
+.pill:focus,.pill:focus-visible{outline:0}.pill:focus-visible{background:#8fb544}.pill:hover{background:#8fb544}#snap{height:46px;padding:0 28px;font-size:16px;background:#fff;box-shadow:0 2px 14px #24507a2e}#snap:hover{background:#eaf4ff}.pill.quiet{background:#ffffffb3}.pill.quiet:hover{background:#fff}
+body:has(#shot[open]) #desk{visibility:hidden}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flash .5s ease-out}@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+dialog#shot{width:fit-content;min-width:0;translate:none;padding:22px;text-align:center}
+#shot img{display:block;width:auto;max-width:min(420px,calc(100vw - 80px));max-height:calc(100dvh - 210px);margin:0 auto 16px;border-radius:22px;box-shadow:0 10px 34px #24415a33;animation:print .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes print{0%{transform:translateY(-26px) rotate(-3deg);opacity:0;filter:brightness(1.7)}100%{transform:none;opacity:1;filter:none}}
+#shot div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#shot p{font-size:13px;margin-top:10px;min-height:1.2em}
+button,a,#stage.cup{cursor:pointer}
+/* the wall: every photo, hung by hand */
+.paste #wall{transition:none}.paste .print{pointer-events:none}
+#wallsay{position:fixed;left:50%;bottom:calc(max(20px,74px*var(--s,1)) + 56px);transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:20px;background:#fff;font-size:13px;color:#4a5a63;white-space:nowrap;z-index:1}#wallsay:empty{display:none}
+header{z-index:2}
+#wall{position:fixed;inset:0;overflow:auto;background:#fff;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
+#wall::before{content:"";position:fixed;inset:0;pointer-events:none}
+#wall::before{background:var(--grain) 0 0/128px,radial-gradient(60% 34% at 50% 92%,#8cc4fa99,#8cc4fa00)}
+.wall #wall{visibility:visible;opacity:1;transition:opacity .35s}
+#hang{position:relative;margin:122px auto 0}
+.wall header{background:linear-gradient(#fff 45%,#fff0);left:0;right:0;top:0;padding:12px 8px 44px 4px}
+#bare{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);margin:0;width:min(300px,80vw);text-align:center;font-size:15px;line-height:1.45;color:#4a5a63}
+#make{position:fixed;left:50%;bottom:max(20px,calc(74px*var(--s,1)));transform:translateX(-50%);height:46px;padding:0 28px;font-size:16px;background:#fff;box-shadow:0 2px 14px #24507a2e;z-index:1}#make:hover{background:#eaf4ff}
+.print{position:absolute;display:block;padding:0;border:0;border-radius:14px;background:#fff;text-align:left;font:11px/1.2 Helvetica,Arial,sans-serif;color:#46565f;box-shadow:0 1px 2px #1d3a5226,0 9px 18px -6px #1d3a5240;rotate:var(--r);transform-origin:var(--ox) 6px}
+.print img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:#f3f7fa}
+.print span{position:absolute;left:13px;right:13px;bottom:11px;color:#1f3f5e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.print:hover,.print:focus-visible{z-index:5;outline:0}
+.print.pinned:hover,.print.pinned:focus-visible{animation:swing 1.5s ease-out}
+.print.taped{transition:translate .25s,box-shadow .25s}.print.taped:hover,.print.taped:focus-visible{translate:0 -3px;box-shadow:0 1px 2px #1d3a5226,0 18px 26px -8px #1d3a5247}
+@keyframes swing{0%{transform:none}18%{transform:rotate(3.6deg)}40%{transform:rotate(-2.5deg)}60%{transform:rotate(1.4deg)}80%{transform:rotate(-.6deg)}100%{transform:none}}
+.pin,.tape{position:absolute;pointer-events:none}
+.pin{width:19px;height:19px;margin:-9px 0 0 -9px;top:7px;left:var(--ox);border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffffb8 0 9%,#fff0 34%),radial-gradient(circle at 38% 34%,var(--a),var(--b) 92%);box-shadow:4px 7px 5px -1px #1d3a5255}
+.pin::after,.tape::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--grain) 0 0/128px}
+.tape{width:74px;height:22px;background:color-mix(in srgb,var(--a) 62%,#fff0);box-shadow:0 1px 2px #1d3a521f;clip-path:polygon(0 0,3% 14%,0 28%,3% 42%,0 58%,3% 72%,0 86%,2% 100%,98% 100%,100% 86%,97% 72%,100% 58%,97% 42%,100% 28%,97% 14%,100% 0)}
+@media(prefers-reduced-motion:reduce){.print.pinned:hover{animation:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- the logo: slightly thinner strokes and the fine white grain it has in Figma -->
+  <filter id="soft" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".45"/><feComponentTransfer result="t"><feFuncA type="linear" slope="3.4" intercept="-1.35"/></feComponentTransfer>
+  <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="3" seed="9"/><feColorMatrix type="luminanceToAlpha"/><feComponentTransfer result="n"><feFuncA type="discrete" tableValues="1 0"/></feComponentTransfer><feFlood flood-color="#fff" flood-opacity=".2"/><feComposite operator="in" in2="n"/><feComposite operator="in" in2="t" result="g"/><feMerge><feMergeNode in="t"/><feMergeNode in="g"/></feMerge></filter>
+</defs></svg>
+<div id="stage" role="application" aria-label="Flower garden. Move the pointer through the flowers; press and pull to pick one, then drop it into the glass.">
+<div id="ground"></div><div id="pool"></div><div id="noise"></div>
+<canvas id="gl"></canvas><div id="tag"></div>
+</div>
+<header><h1><button id="home" type="button" title="Grow the garden again">Aiya’s Spring Garden</button></h1><nav><button id="wallgo" type="button">Studio</button><button id="about" type="button">About</button></nav></header>
+<form id="form" autocomplete="off"><p id="say" role="status"></p>
+<input id="name" maxlength="24" aria-label="Type a name to grow a flower" placeholder="Type a name to grow a flower" enterkeyhint="done">
+<button id="go" aria-label="Grow my flower"><svg aria-hidden="true" preserveAspectRatio="none" overflow="visible" width="58" height="58" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Component 2">
+<path id="Vector 8" d="M14.9088 28.6961C15.0166 28.7066 19.5648 28.528 28.0464 28.7428C32.7366 28.8616 37.5115 28.6109 41.0813 28.3834C44.651 28.1558 45.2216 28.7146 45.8191 28.5908M32.2173 41.2241C37.9829 37.1997 37.5333 37.5727 42.0297 33.8422C44.964 31.4076 46.5688 29.6266 45.8191 28.5908C45.0693 27.555 43.5869 26.0368 40.6246 23.5255C37.6623 21.0142 33.2719 17.7055 31.4197 16.0306" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</svg></button></form>
+<section id="studio" aria-label="Studio"><div id="desk"><p id="tip"></p><button class="pill" id="snap" type="button">Take a photo</button></div></section>
+<button id="leave" type="button" aria-label="Back to the garden" title="Back to the garden"><svg aria-hidden="true" viewBox="0 0 58 58" fill="none"><path d="M14.9088 28.6961C15.0166 28.7066 19.5648 28.528 28.0464 28.7428C32.7366 28.8616 37.5115 28.6109 41.0813 28.3834C44.651 28.1558 45.2216 28.7146 45.8191 28.5908M32.2173 41.2241C37.9829 37.1997 37.5333 37.5727 42.0297 33.8422C44.964 31.4076 46.5688 29.6266 45.8191 28.5908C45.0693 27.555 43.5869 26.0368 40.6246 23.5255C37.6623 21.0142 33.2719 17.7055 31.4197 16.0306" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/></svg></button>
+<section id="wall" aria-label="Photo wall"><p id="bare">No photos yet. Pick some flowers, drop them into the glass, click the glass, take a photo and save it on the wall.</p><div id="hang"></div><p id="wallsay" role="status"></p><button class="pill" id="make" type="button">Arrange a bouquet</button></section>
+<div id="flash"></div>
+<dialog id="shot" tabindex="-1" autofocus aria-label="Your photo"><img id="photo" alt="Your bouquet"><div><button class="pill" id="save" type="button">Save as JPEG</button><button class="pill quiet" id="down" type="button">Take down</button><button class="pill quiet" id="again2" type="button">Take another</button><button class="pill quiet" id="see" type="button">Save on wall</button></div><p id="saved" role="status"></p></dialog>
+<dialog id="info" tabindex="-1" autofocus><button class="shut" type="button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><h2>About Aiya’s Spring Garden</h2>
+<p>During her visit in China (Dec ’26), when visiting her brothers, Aiya loved the amount of greenery and flowers around in December. Something she missed a lot. Then she saw Anthropic’s Christmas falling snow animation, and thought it’d be nice to have something similar with flowers.</p>
+<h2>How does it work?</h2>
+<p>Every letter grows one petal. The first letter picks the color. The first vowel makes it light, classic or deep. Red never mixes with blue or purple.</p>
+<p>The sound shapes the petals. Soft names (b, l, m, n) grow round or frilly petals, sharp names (k, p, t) grow pointed or thin ones, and names in between grow hearts.</p>
+<p>The rhythm and the last letter build the plant: an open flower, a tulip, a fan, a double flower, bells, small blooms on branches, a tall spike or a round cluster. Two leaves after a vowel, one after a consonant. You can also collect flowers in the glass and take a photo of your bouquet.</p></dialog>
+<dialog id="care" tabindex="-1" autofocus><button class="shut" type="button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><h2>You matter</h2>
+<p>If you’re thinking about suicide or hurting yourself, you can call or text <b>988</b> (US, any time) to talk to someone. Outside the US: <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a></p>
+<p>What you wrote was not saved.</p></dialog>
+<script src="art.js"></script>
+<script src="safety.js"></script>
+<script src="name-flower.js"></script>
+<script src="garden.js"></script>
+</body></html>
