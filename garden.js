@@ -119,7 +119,7 @@ function layout(){
   const was=F;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
   if(F===PHONE){const c=min(W/402,H/760);B.S=c*F.u;B.kx=B.ky=c;B.cx=W/2;B.cy=(H-874*c)*.5+(MY-34)*c}
   else{B.S=min(W/FW,H/FH);B.kx=min(W/FW,B.S*1.3);B.ky=B.S;B.cx=W/2;B.cy=(H-FH*B.S)*.6+MY*B.S}
-  const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=W-120*B.S-70*c;HOME.y=H-22-160*c;
+  const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=120*B.S+70*c;HOME.y=H-22-160*c;
   if(F===PHONE){HOME.s=clamp(B.S*.86,.5,.78);HOME.x=W/2;HOME.y=H-80-156*HOME.s}
   DESK.s=clamp(min((H-225)/385,W/520),.6,2.4);DESK.x=W/2;DESK.y=H-172-160*DESK.s;glassTo();
   for(const f of loose)if(f.st==='cup')f.jump=1;
@@ -453,7 +453,7 @@ function place(id,color){
   let h=7;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const rnd=()=>((h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9>>>0)/4294967296);
   for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=-1;
     for(let i=0;i<340;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.8+abs(v)**2.8>1)continue; // a rounded rectangle, like the screen
-      if(F===WIDE&&u*k>.6&&v*k>.45)continue; // leave the glass free
+      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)<.35&&v*k>.6)continue; // leave the glass free
       const x=MX+u*k*F.rx*g,y=MY+(F.dy+v*k*F.ry)*g;if(!room(x,y,color))continue;
       let d=1e9;for(const f of plants)d=min(d,hypot(x-f.fx,(y-f.fy)*1.8));if(d>b){b=d;best=[Math.round(x),Math.round(y)]}}
     if(best){best.g=g;best.k=k;return best}}}
