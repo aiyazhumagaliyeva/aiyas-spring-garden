@@ -551,7 +551,7 @@ function wall(on){if(on&&ST.on)studio(false);WALL=on;document.body.classList.tog
 // one photo in front: just taken, or picked from the wall
 function front(url,mode){$('note').hidden=mode==='wall';$('note').value='';$('wrote').textContent='';$('photo').src=url;$('saved').textContent='';$('see').hidden=$('again2').hidden=mode==='wall';$('save').hidden=$('close').hidden=mode!=='wall';if(!$('shot').open)$('shot').showModal()}
 function view1(id){shown={id,...PHOTOS.get(id)};jpeg=null;front(shown.url,'wall')}
-$('snap').onclick=async()=>{const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+$('snap').onclick=async()=>{SOUND.shutter();const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   const names=[...new Set(loose.filter(f=>f.st==='cup'&&f.name).map(f=>f.name))].slice(0,14);jpeg=await takePhoto();
   let pid;do pid=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)).slice(0,36);while(wave(hash(pid)*.37+38.5)<.45); // new photos get tape
   shown={id:pid,url:URL.createObjectURL(jpeg),names,blob:jpeg,fresh:true};front(shown.url,'new')};
@@ -565,7 +565,7 @@ async function stick(k,photo){
     if(!i)continue;const o={duration:TIME*.45,delay:140+(i-1)/(n+2)*TIME,easing:ease,fill:'both'};
     jobs.push(c.animate([{transform:`rotateY(${i<3?-20:-12}deg)`},{transform:'rotateY(0deg)'}],o),u.animate([{backgroundColor:tone(86-i*3.5)},{backgroundColor:tone(86)}],o))}
   const under=document.createElement('s');roll.prepend(under);jobs.push(under.animate([{opacity:.6,transform:'translate(4px,9px) scaleX(.62)'},{opacity:0,transform:'none'}],{duration:TIME,delay:140,easing:ease,fill:'both'}));
-  photo.append(roll);
+  photo.append(roll);SOUND.tape(.16);
   jobs.push(roll.animate([{opacity:0,translate:'0 -46px'},{opacity:1,offset:.5},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.3,0,.3,1)'}));
   photo.animate([{scale:1},{scale:.986,offset:.6},{scale:1}],{duration:420,delay:TIME*.62,easing:'ease-in-out'}); // the press
   await Promise.all(jobs.map(j=>j.finished));k.style.opacity='';roll.remove()}
@@ -595,7 +595,7 @@ async function paste(id,from){
   try{
     await wait(FLY-260); // the last part of the glide is almost still: the hand is already there
     const pin=hold.find(k=>k.className==='pin');let last=null;
-    if(pin){pin.style.opacity='';last=pin.animate([{opacity:0,translate:'16px -34px',scale:1.7},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'}).finished}
+    if(pin){SOUND.pin(.2);pin.style.opacity='';last=pin.animate([{opacity:0,translate:'16px -34px',scale:1.7},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'}).finished}
     else{await wait(200);for(const k of hold){last=stick(k,el);await wait(700)}}
     await Promise.all([last,...run.map(r=>r.finished)]);
     for(const r of run)r.cancel();el.style.transformOrigin='';el.style.willChange='';el.style.zIndex=6;
@@ -619,10 +619,10 @@ async function keepPhoto(){
   const me=shown;const pic=await signed();if(!pic||shown!==me||!me.fresh)return;if(pic!==me.blob){me.blob=pic;me.url=URL.createObjectURL(pic)}
   const{id,url,names,blob}=me,at=new Date().toISOString(),note=t=>{$('wallsay').textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>$('wallsay').textContent='',6000)};me.fresh=false;me.local=true;
   PHOTOS.set(id,{url,names,at,local:true});paste(id,$('photo').getBoundingClientRect());
-  if(!window.claude){try{await ownPhotos.put({id,names,at,blob});note('Saved in this browser.')}catch{note('Your browser did not keep it.')}return}
+  if(!window.claude){try{await ownPhotos.put({id,names,at,blob})}catch{note('Your browser did not keep it.')}return}
   const[a,d]=await Promise.all([soon(store),soon(ready)]);
   if(!a||!d){note('On the wall until you close the page. Only editors can keep photos.');return}
-  try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}note('Saved on the wall.')}catch{note('Could not be kept on the wall.')}}
+  try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}}catch{note('Could not be kept on the wall.')}}
 ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
   for(const x of s.docs){const v=x.data()||{};seen.add(x.id);if(!/^[\w-]{8,64}$/.test(v.asset||'')||PHOTOS.get(x.id)?.asset)continue;const had=PHOTOS.get(x.id);PHOTOS.set(x.id,{...had,url:had?.url||'/_blob/'+v.asset,asset:v.asset,local:false,at:String(v.at||''),names:(Array.isArray(v.names)?v.names:[]).map(n=>clean(n)).filter(n=>n&&checkName(n)==='ok').slice(0,14)})}
   if(!s.metadata?.fromCache)for(const[id,p]of PHOTOS)if(!seen.has(id)&&!p.local)PHOTOS.delete(id);if(WALL)hang()},()=>{}));

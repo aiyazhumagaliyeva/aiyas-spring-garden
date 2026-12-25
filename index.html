@@ -18,8 +18,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#000;font:1
 #tag{left:0;top:0;font:11px/1.2 Helvetica,Arial,sans-serif;color:var(--green);white-space:nowrap;opacity:0;transition:opacity .25s;padding:4px 9px;border-radius:20px;background:#fff}
 h1{margin:0;font:inherit}
 header{position:fixed;left:4px;right:8px;top:12px;display:flex;justify-content:space-between;align-items:baseline;pointer-events:none}
-nav{display:flex}
-#home,#about,#wallgo{pointer-events:auto;height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:var(--green);transition:opacity .15s}
+nav{display:flex;position:relative}
+#home,#about,#wallgo,#sound{pointer-events:auto;height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:var(--green);transition:opacity .15s}
 #home{font:400 25px/44px "Beth Ellen",cursive;white-space:nowrap;color:#8bc94e;filter:url(#soft)}
 #about,#wallgo{font:15px/44px Helvetica,Arial,sans-serif}
 #home,#home:focus,#home:focus-visible{outline:0!important}nav button:hover{opacity:.6}nav button:active{opacity:.4}
@@ -47,7 +47,8 @@ dialog a{color:var(--green)}
 dialog .shut+h2{padding-right:44px}
 .shut{position:absolute;right:23px;top:29px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
 .shut::after{content:"";position:absolute;inset:-4px}.shut:hover{opacity:.5}
-@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
+@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}#sound{padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
+@media(max-width:375px){#home{font-size:17.5px}}
 @media(max-width:600px){dialog{border-radius:28px;padding:24px 22px 30px}.shut{right:11px;top:18px}dialog h2,dialog p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* studio */
@@ -77,6 +78,7 @@ button,a,#stage.cup{cursor:pointer}
 .paste #wall{transition:none}.paste .print{pointer-events:none}
 #wallsay{position:fixed;left:50%;bottom:max(20px,calc(74px*var(--s,1)));transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:20px;background:#fff;font-size:13px;color:#4a5a63;white-space:nowrap;z-index:1}#wallsay:empty{display:none}
 header{z-index:2}
+#sound{position:absolute;right:0;top:36px;display:grid;place-items:center}#sound[aria-pressed=true] .no,#sound[aria-pressed=false] .yes{display:none}.studio #sound,.wall #sound{visibility:visible}
 #wall{position:fixed;inset:0;overflow:auto;background:#fff;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
 #wall::before{content:"";position:fixed;inset:0;pointer-events:none}
 #wall::before{background:var(--grain) 0 0/128px,radial-gradient(74% 66% at 50% 60%,#dcb380a6,#e2be906b 52%,#e8cba600)}
@@ -111,7 +113,7 @@ header{z-index:2}
 <div id="ground"></div><div id="pool"></div><div id="noise"></div>
 <canvas id="gl"></canvas><div id="tag"></div>
 </div>
-<header><h1><button id="home" type="button" title="Grow the garden again">Aiya’s Spring Garden</button></h1><nav><button id="wallgo" type="button">Studio</button><button id="about" type="button">About</button></nav></header>
+<header><h1><button id="home" type="button" title="Grow the garden again">Aiya’s Spring Garden</button></h1><nav><button id="sound" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.300L12 18.500v-13L7.300 9.500z"/><path class="yes" d="M15.500 9.300a4 4 0 0 1 0 5.400M18 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="no" d="M16 9.800l4.500 4.500M20.500 9.800 16 14.300"/></svg></button><button id="wallgo" type="button">Studio</button><button id="about" type="button">About</button></nav></header>
 <form id="form" autocomplete="off"><p id="say" role="status"></p>
 <input id="name" maxlength="24" aria-label="Type a name to grow a flower" placeholder="Type a name to grow a flower" enterkeyhint="done">
 <button id="go" aria-label="Grow my flower"><svg aria-hidden="true" preserveAspectRatio="none" overflow="visible" width="58" height="58" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -140,5 +142,6 @@ header{z-index:2}
 <script src="name-flower.js"></script>
 <script src="config.js"></script>
 <script src="save.js"></script>
+<script src="sound.js"></script>
 <script src="garden.js"></script>
 </body></html>

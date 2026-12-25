@@ -21,6 +21,7 @@ Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETU
 | `config.js` | The address of your Google Sheet script |
 | `save.js` | Saves and loads the flowers |
 | `server/Code.gs` | The script that runs in the Google Sheet |
+| `sound.js`, `music.mp3` | Music and small sounds |
 | `art.js` | The drawings, packed into one picture. Made by `tools/bake.py` |
 | `drawings/` | The original vector drawings from Figma |
 
@@ -36,5 +37,7 @@ Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETU
 The same name always grows the same flower.
 
 ## Credits
+
+Music: "Spring Garden Loops" from [Open Lo-Fi](https://github.com/btahir/open-lofi), public domain (CC0), made with AI (Suno) by its author. The camera and tape sounds are made in `sound.js`.
 
 The word list in `safety.js` is based on [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), with changes. Logo font: Beth Ellen.
