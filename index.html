@@ -78,7 +78,7 @@ button,a,#stage.cup{cursor:pointer}
 .paste #wall{transition:none}.paste .print{pointer-events:none}
 #wallsay{position:fixed;left:50%;bottom:max(20px,calc(74px*var(--s,1)));transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:20px;background:#fff;font-size:13px;color:#4a5a63;white-space:nowrap;z-index:1}#wallsay:empty{display:none}
 header{z-index:2}
-#sound{position:absolute;right:0;top:36px;display:grid;place-items:center}#sound[aria-pressed=true] .no,#sound[aria-pressed=false] .yes{display:none}.studio #sound,.wall #sound{visibility:visible}
+#sound{position:absolute;right:0;top:36px;display:grid;place-items:center}#sound[aria-pressed=true] .no,#sound[aria-pressed=false] .yes{display:none}
 #wall{position:fixed;inset:0;overflow:auto;background:#fff;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
 #wall::before{content:"";position:fixed;inset:0;pointer-events:none}
 #wall::before{background:var(--grain) 0 0/128px,radial-gradient(74% 66% at 50% 60%,#dcb380a6,#e2be906b 52%,#e8cba600)}
@@ -113,7 +113,7 @@ header{z-index:2}
 <div id="ground"></div><div id="pool"></div><div id="noise"></div>
 <canvas id="gl"></canvas><div id="tag"></div>
 </div>
-<header><h1><button id="home" type="button" title="Grow the garden again">Aiya’s Spring Garden</button></h1><nav><button id="sound" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.300L12 18.500v-13L7.300 9.500z"/><path class="yes" d="M15.500 9.300a4 4 0 0 1 0 5.400M18 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="no" d="M16 9.800l4.500 4.500M20.500 9.800 16 14.300"/></svg></button><button id="wallgo" type="button">Studio</button><button id="about" type="button">About</button></nav></header>
+<header><h1><button id="home" type="button" title="Grow the garden again">Aiya’s Spring Garden</button></h1><nav><button id="sound" type="button"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.300L12 18.500v-13L7.300 9.500z"/><path class="yes" d="M15.500 9.300a4 4 0 0 1 0 5.400M18 6.800a7.500 7.500 0 0 1 0 10.400"/><path class="no" d="M16 9.800l4.500 4.500M20.500 9.800 16 14.300"/></svg></button><button id="wallgo" type="button">Studio</button><button id="about" type="button">About</button></nav></header>
 <form id="form" autocomplete="off"><p id="say" role="status"></p>
 <input id="name" maxlength="24" aria-label="Type a name to grow a flower" placeholder="Type a name to grow a flower" enterkeyhint="done">
 <button id="go" aria-label="Grow my flower"><svg aria-hidden="true" preserveAspectRatio="none" overflow="visible" width="58" height="58" viewBox="0 0 58 58" fill="none" xmlns="http://www.w3.org/2000/svg">

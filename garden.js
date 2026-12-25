@@ -205,7 +205,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&WALL&&!document.querySelecto
 const up=e=>{if(!e.isPrimary)return;P.down=false;P.pan=null;if(P.tap&&e.type==='pointerup')studio(true);P.tap=null;if(P.f&&P.mode==='hold')drop(P.f);P.f=null;P.mode='';if(e.pointerType==='touch'||e.type==='pointercancel')P.on=false};
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('pointerleave',()=>{if(!P.down)P.on=false});
 function pick(f,j){
-  if(f.st==='field'){ // the root stays: a new one grows in the same place
+  if(f.st==='field'){SOUND.pick(); // the root stays: a new one grows in the same place
     const i=plants.indexOf(f);plants[i]=plant(f.sp,f.fx,f.fy,f.flip,{wait:REGROW,name:f.name,id:f.id,raw:f.raw,fresh:f.fresh,tilt:f.tilt});if(f.id)NAMES.set(f.id,plants[i]);loose.push(f);
     const lying=loose.filter(l=>l.st==='lie');if(lying.length>11)lying[0].gone=1;
   }else{loose.splice(loose.indexOf(f),1);loose.push(f)}
@@ -595,7 +595,7 @@ async function paste(id,from){
   try{
     await wait(FLY-260); // the last part of the glide is almost still: the hand is already there
     const pin=hold.find(k=>k.className==='pin');let last=null;
-    if(pin){SOUND.pin(.2);pin.style.opacity='';last=pin.animate([{opacity:0,translate:'16px -34px',scale:1.7},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'}).finished}
+    if(pin){pin.style.opacity='';last=pin.animate([{opacity:0,translate:'16px -34px',scale:1.7},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'}).finished}
     else{await wait(200);for(const k of hold){last=stick(k,el);await wait(700)}}
     await Promise.all([last,...run.map(r=>r.finished)]);
     for(const r of run)r.cancel();el.style.transformOrigin='';el.style.willChange='';el.style.zIndex=6;
