@@ -108,8 +108,9 @@ let ga=1;const V=(x,y,u,v,a)=>{const i=vn*FL;if(i+FL>vb.length)return;a*=ga;vb[i
 // ---------- layout: positions are stored in the 1512 x 982 Figma frame ----------
 let W,H,S,kx,ky,ox,oy,plants=[],loose=[];
 // the two Figma frames. mx,my: middle of the green; gw,gh: its size; rx,ry,dy: where new flowers may stand; u: size of a flower
-const WIDE={mx:756,my:546,gw:1580,gh:476,rx:690,ry:243,dy:26,grow:.95,u:1,fat:1,up:91,down:189,plants:ART.plants};
-const PHONE={mx:201,my:483,gw:598,gh:476,rx:168,ry:195,dy:40,grow:.6,u:.7717,fat:1.25,up:130,down:160,plants:[['g27',137.1,232.18,0],['g34',217.36,212.12,0],['g35',111.95,296.24,0],['g36',46.03,199,0],['g23',214.27,296.24,1],['g14',278,363,0],['g30',115.49,390.48,1],['g32',34.02,366.46,0]]};
+const WIDE={mx:756,my:546,gw:1580,gh:476,rx:690,ry:243,dy:26,grow:.95,u:1,fat:1,gap:1,up:91,down:189};
+// the phone fills the whole screen: top and foot are where the highest and the lowest flowers are rooted (px from the header, and part of the glass)
+const PHONE={mx:201,my:483,gw:598,gh:476,rx:168,ry:195,dy:0,grow:.6,u:.7717,fat:1.25,gap:.72,up:195,down:195,top:178,foot:.62};
 let F=null,MX=756,MY=546;
 // size: how much the field has grown (1 = Figma). z: zoom, x,y: the place in the middle of the screen. The "to" values are where it is gliding.
 const V0={size:1,toSize:1,tall:1,toTall:1,z:1,toZ:1,x:MX,y:MY,toX:MX,toY:MY,max:1.2,user:false},B={};
@@ -117,7 +118,7 @@ const fit=()=>1/V0.toSize,C={x:0,y:0,s:1},HOME={x:0,y:0,s:1},DESK={x:0,y:0,s:1},
 function layout(){
   W=innerWidth;H=innerHeight;const d=min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;gl.viewport(0,0,cv.width,cv.height);
   const was=F;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
-  if(F===PHONE){const c=min(W/402,H/760);B.S=c*F.u;B.kx=B.ky=c;B.cx=W/2;B.cy=(H-874*c)*.5+(MY-34)*c}
+  if(F===PHONE){const c=min(W/402,H/700),g=clamp(c*F.u*.86,.5,.78),foot=H-80-156*g*(1-F.foot);B.S=c*F.u;B.kx=(W/2-26)/F.rx;B.ky=(foot-F.top)/2/F.ry;B.cx=W/2;B.cy=(foot+F.top)/2}
   else{B.S=min(W/FW,H/FH);B.kx=min(W/FW,B.S*1.3);B.ky=B.S;B.cx=W/2;B.cy=(H-FH*B.S)*.6+MY*B.S}
   const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=120*B.S+70*c;HOME.y=H-22-160*c;
   if(F===PHONE){HOME.s=clamp(B.S*.86,.5,.78);HOME.x=W/2;HOME.y=H-80-156*HOME.s}
@@ -352,7 +353,7 @@ function step(dt,px,py){
   for(const f of[...plants,...loose,...(pre?[pre]:[])]){
     const m=f.mv;
     if(f===pre){const b=$('form').getBoundingClientRect();f.ax=F===PHONE?W*.2:b.left+b.width/2;f.ay=b.top-8;f.s=clamp(B.S,.5,1)*.8*f.z;if(!f.goal){f.al-=dt*4;if(f.al<=0){pre=null;continue}}}
-    if(f.wait>0)f.wait-=dt;else{spring(f,'g','gv',1,GROW,1,dt);if(still)f.g=1}
+    if(f.wait>0)f.wait-=dt*SLOW;else{spring(f,'g','gv',1,GROW,1,dt*SLOW);if(still)f.g=1}
     let want=0;
     if(P.f===f&&P.mode==='style')restyle(f,px,py);
     if(P.f===f&&P.mode==='pull'){
@@ -376,7 +377,7 @@ function step(dt,px,py){
   }
   loose=loose.filter(f=>f.al>0);
   const m=MOVE.sprout;
-  for(const s of sprouts){if(s.wait>0){s.wait-=dt;continue}s.g+=(1-s.g)*(1-Math.exp(-dt*3));
+  for(const s of sprouts){if(s.wait>0){s.wait-=dt*SLOW;continue}s.g+=(1-s.g)*(1-Math.exp(-dt*3));
     const x=ox+(s.x+s.bx)*kx,y=oy+(s.y+s.h)*ky,w=press(air(x,y-s.h*S*.7)[0]);s.pu+=(clamp(w,-2,2)-s.pu)*(1-Math.exp(-dt*22));
     spring(s,'a','v',(s.pu+breeze*m.wind*.12*sin(T*1.1+s.ph))*m.bend[0]*1.4,m.speed,m.calm,dt)}
 }
@@ -450,19 +451,19 @@ const clean=s=>String(s).replace(/\s+/g,' ').trim().slice(0,24);
 const colorOf=f=>f.sp.color||KIND_COLOR[f.sp.kind];
 // is there enough room around this place? depth counts double, because flowers stand behind each other
 function room(x,y,color){
-  for(const f of plants)if(hypot(x-f.fx,(y-f.fy)*1.8)<(CLASH[color]?.includes(colorOf(f))?SPACE.clash:SPACE.between)*F.u)return false;
+  for(const f of plants)if(hypot(x-f.fx,(y-f.fy)*1.8)<(CLASH[color]?.includes(colorOf(f))?SPACE.clash:SPACE.between)*F.u*F.gap)return false;
   for(const s of sprouts)if(!s.turf&&hypot(x-s.x-s.bx,(y-s.y-s.h)*1.8)<SPACE.sprout)return false;return true}
 // Every flower stands for a name, and its place says when it was planted: the first ones are in the middle, newer ones grow around them.
 // KIN: names of the same kind (same color, so the same group of first letters) like to stand near each other. 0 = only the date counts.
 // When the canvas is full, the field gets bigger and everything zooms out.
 const KIN=.3,HEART=.12; // HEART: how far below the middle the first flower is rooted, so that its head is in the middle
-const spread=()=>min(1,.34+sqrt(NAMES.size)*.12);
+const spread=()=>min(1,(F===PHONE?.5:.34)+sqrt(NAMES.size)*.12);
 function place(id,color){
   let h=7;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const rnd=()=>((h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9>>>0)/4294967296);
   const kin=plants.filter(f=>colorOf(f)===color);
   for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=1e9;
     for(let i=0;i<600;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.5+abs(v)**2.5>1)continue; // a rounded rectangle, like the screen
-      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)>.86||abs(u*k)<.35&&v*k>.6)continue; // leave the glass free
+      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)<.4&&v*k>.62)continue; // leave the glass free
       const x=MX+u*k*F.rx*g,y=MY+(F.dy+v*k*F.ry)*g;if(!room(x,y,color))continue;
       let near=1e9;for(const f of kin)near=min(near,hypot((x-f.fx)/F.rx,(y-f.fy)/F.ry)/g);
       const cost=hypot(u*k,v*k-HEART)+(kin.length?KIN*min(1,near):0);if(cost<b){b=cost;best=[Math.round(x),Math.round(y)]}}
@@ -491,7 +492,7 @@ let db;const ready=(async()=>{try{db=await window.claude?.use?.('db')??null}catc
   if(db)db.collection('flowers').onSnapshot(s=>{const seen=new Set();let i=0;
     for(const d of[...s.docs].sort((a,b)=>String(a.data()?.at||'').localeCompare(String(b.data()?.at||'')))){const v=d.data()||{},n=clean(v.name||'');seen.add(d.id);if(/\p{L}/u.test(n)&&checkName(String(v.name))==='ok')grow(d.id,n,v.x,v.y,still?0:.3+min(3,i++*.12))}
     if(!s.metadata?.fromCache)for(const[id,f]of NAMES)if(!seen.has(id)&&!f.fresh){NAMES.delete(id);const j=plants.findIndex(p=>p.id===id);if(j>=0)plants.splice(j,1)}
-  },()=>say('The saved flowers could not load. Please try again later.'));return db})();
+  },()=>say(window.claude?'The saved flowers could not load. Please try again later.':'The other flowers could not load. If Google is blocked where you are, turn on a VPN and reload.'));return db})();
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const box=$('name'),name=clean(box.value);if(!/\p{L}/u.test(name)){say(name?'Please use letters.':'Type a name first.');box.focus();return}
   const verdict=checkName(box.value);
@@ -503,7 +504,7 @@ $('form').addEventListener('submit',async e=>{
   const store=await Promise.race([ready,new Promise(r=>setTimeout(r,10000,null))]);
   if(!store){say('Not saved. Open the garden signed in to Claude to keep your flower.');return}
   try{await store.doc('flowers/'+id).set({name,...(F===WIDE?{x,y}:{}),at:new Date().toISOString()});f.fresh=false;if(store.mine&&F!==PHONE)say('Saved in this browser only.')}
-  catch(err){say(window.claude?'Not saved. You may only have permission to view.':'Not saved. Please try again later.')}
+  catch(err){say(window.claude?'Not saved. You may only have permission to view.':err?.message==='later'?'No connection to the garden now. Your flower waits here and will be sent later.':'Not saved. Please try again later.')}
 });
 // ---------- studio: arrange the bouquet and take its photo ----------
 function studio(on){
@@ -640,9 +641,9 @@ $('about').onclick=()=>$('info').showModal();for(const d of document.querySelect
 try{const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value}));hot?.ready?.(d=>{if(d?.name&&!$('name').value)$('name').value=d.name})}catch{}
 
 // ---------- loop ----------
-let last=0;
+let last=0,SLOW=1; // SLOW: on a slow phone flowers still grow in the same time
 function tick(now){
-  const dt=clamp((now-last)/1000,.001,.04);last=now;if(WALL)return;const tx=P.x-P.lx,ty=P.y-P.ly,n=clamp(ceil(dt/(plants.length>110?.017:.0085)),1,5),e=1-Math.exp(-dt*11);
+  const dt=clamp((now-last)/1000,.001,.04);SLOW=clamp((now-last)/1000/dt,1,6);last=now;if(WALL)return;const tx=P.x-P.lx,ty=P.y-P.ly,n=clamp(ceil(dt/(plants.length>110?.017:.0085)),1,5),e=1-Math.exp(-dt*11);
   P.vx+=((P.on?tx/dt:0)-P.vx)*e;P.vy+=((P.on?ty/dt:0)-P.vy)*e;
   P.ax=lerp(P.ax||0,(P.vx-(P.ox||0))/dt,e);P.ay=lerp(P.ay||0,(P.vy-(P.oy||0))/dt,e);P.ox=P.vx;P.oy=P.vy;
   blow(dt);

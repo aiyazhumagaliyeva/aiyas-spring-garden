@@ -8,21 +8,25 @@ function ownDB(url){
     add(f){localStorage.setItem('garden-flowers',JSON.stringify([...local.read(),f].slice(-300)))}};
   if(!url)return{mine:true,collection:n=>n==='flowers'?{onSnapshot(show){show(shape(local.read()));return()=>{}}}:none,
     doc:p=>({async set(d){local.add({id:p.split('/')[1],...d})}})};
+  const until=ms=>{if(AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}; // older phones
+  const both=(a,b)=>{const ids=new Set(a.map(f=>String(f.id)));return[...a,...b.filter(f=>!ids.has(String(f.id)))]};
   const sent=new Map(); // just saved here: keep showing them even if an older answer arrives late
-  const read=async()=>{const r=await fetch(url+'?t='+Date.now(),{signal:AbortSignal.timeout(20000)}),j=await r.json();if(!j.ok||!Array.isArray(j.flowers))throw Error('no list');
+  const read=async()=>{const r=await fetch(url+'?t='+Date.now(),{signal:until(20000)}),j=await r.json();if(!j.ok||!Array.isArray(j.flowers))throw Error('no list');
     const ids=new Set(j.flowers.map(f=>String(f.id)));for(const[id,f]of sent)if(ids.has(id)||Date.now()-f.t>60000)sent.delete(id);
-    return[...j.flowers,...[...sent.values()].map(f=>f.f)]};
-  const post=async f=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(f),signal:AbortSignal.timeout(25000)});return r.json()};
-  // flowers from before the Sheet was connected are still in this browser: plant them in the Sheet, one by one, and only then forget them here
+    return both(both(j.flowers,[...sent.values()].map(f=>f.f)),local.read())};
+  const post=async f=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(f),signal:until(20000)});return r.json()};
+  // flowers that could not be sent (no connection, Google blocked, or planted before there was a Sheet) wait in this browser.
+  // As soon as the Sheet answers they are planted there, one by one, and only then forgotten here
   const move=async()=>{for(const f of local.read()){try{if(typeof checkName!=='function'||checkName(String(f.name))==='ok'){const j=await post(f);if(!j.ok&&j.error!=='name'&&j.error!=='id')return;if(j.ok)sent.set(f.id,{f,t:Date.now()})}
       local.keep(local.read().filter(q=>q.id!==f.id))}catch{return}}};
   return{collection:n=>n==='flowers'?{onSnapshot(show,fail){let first=true,busy=false;
       // the garden from the last visit is there at once, then the Sheet brings the news
-      try{const l=JSON.parse(localStorage.getItem('garden-seen')||'[]');if(l.length)show({...shape(l),metadata:{fromCache:true}})}catch{}
-      const go=async()=>{if(busy||(!first&&document.hidden))return;busy=true;try{const l=await read();show(shape(l));first=false;try{localStorage.setItem('garden-seen',JSON.stringify(l))}catch{}}catch(e){if(first)fail?.(e)}busy=false};
-      go().then(async()=>{if(local.read().length){await move();go()}});const t=setInterval(go,30000);document.addEventListener('visibilitychange',go);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',go)}}}:none,
+      try{const l=both(JSON.parse(localStorage.getItem('garden-seen')||'[]'),local.read());if(l.length)show({...shape(l),metadata:{fromCache:true}})}catch{}
+      const go=async()=>{if(busy||(!first&&document.hidden))return;busy=true;try{const l=await read();show(shape(l));first=false;try{localStorage.setItem('garden-seen',JSON.stringify(l))}catch{}if(local.read().length)await move()}catch(e){if(first)fail?.(e)}busy=false};
+      go();const t=setInterval(go,30000);document.addEventListener('visibilitychange',go);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',go)}}}:none,
     doc:p=>({async set(d){const f={id:p.split('/')[1],...d};
-      const j=await post(f);if(!j.ok)throw Error(j.error||'refused');
+      let j;try{j=await post(f)}catch{local.add(f);throw Error('later')}
+      if(!j.ok)throw Error(j.error||'refused');
       sent.set(f.id,{f,t:Date.now()})}})}}
 
 // photos of bouquets: kept in this browser
