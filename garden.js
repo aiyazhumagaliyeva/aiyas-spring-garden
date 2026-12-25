@@ -474,7 +474,7 @@ function place(id,color){
   const kin=plants.filter(f=>colorOf(f)===color);
   for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=1e9;
     for(let i=0;i<600;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.5+abs(v)**2.5>1)continue; // a rounded rectangle, like the screen
-      if(F===WIDE&&u*k<-.5&&v*k>.34)continue; // leave the glass free
+      if(F===WIDE&&u*k<-.6&&v*k>.45)continue; // leave the glass free
       const x=MX+u*k*F.rx*g,y=MY+(F.dy+v*k*F.ry)*g;if(!room(x,y,color))continue;
       let near=1e9;for(const f of kin)near=min(near,hypot((x-f.fx)/F.rx,(y-f.fy)/F.ry)/g);
       const cost=hypot(u*k,v*k-HEART)+(kin.length?KIN*min(1,near):0);if(cost<b){b=cost;best=[Math.round(x),Math.round(y)]}}
