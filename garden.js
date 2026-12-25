@@ -216,7 +216,7 @@ function pick(f,j){
   f.st='hold';f.k=j;f.ax=f.X[j];f.ay=f.Y[j];f.sleep=0;P.f=f;P.mode='hold';if(f.wet){stir(f.X[6],-CUP.splash*.6);f.wet=0}f.t=0;arrange()}
 const grip=f=>{const a=f.A[min(N-1,P.j)]-P.ga,c=cos(a),s=sin(a);return[P.gx*c-P.gy*s,P.gx*s+P.gy*c]};
 function drop(f){
-  if(overCup(P.x,P.y)||overCup(f.X[0],f.Y[0])){putIn(f);return}
+  if(ready2(f)){putIn(f);return}
   f.t=0;  let low=0;for(const y of f.Y)low=max(low,y);
   f.st='lie';f.vx=clamp(P.vx*.55,-520,520);f.vy=clamp(P.vy*.55,-420,420);f.ly=clamp(low+34*S,oy+(MY-F.up*V0.size*V0.tall)*ky,oy+(MY+F.down*V0.size*V0.tall)*ky)}
 
@@ -275,7 +275,8 @@ function lifted(x,y){const k=HOV.k,z=1+HOV.big*k,a=HOV.tilt*k,c=cos(a)*z,s=sin(a
 function hover(on,dt){if(on&&!HOV.on&&!still)stir(cupX(34),150);HOV.on=on;if(still){HOV.k=on?1:0;return}const n=ceil(dt/.008);for(let i=0;i<n;i++)spring(HOV,'k','v',on?1:0,on?13:11,on?.55:.8,dt/n)}
 const cupX=u=>C.x+(u-70)*C.s,cupY=v=>C.y+(v-12)*C.s,surface=()=>154-142*level;
 const onGlass=(x,y)=>abs(x-C.x)<62*C.s&&y>C.y-6*C.s&&y<C.y+154*C.s;
-const overCup=(x,y)=>abs(x-C.x)<82*C.s&&y>C.y-230*C.s&&y<C.y+165*C.s;
+// a flower goes in only when the mouse, or the end of its stem, is right over the glass
+const overCup=(x,y)=>abs(x-C.x)<48*C.s&&y>C.y-34*C.s&&y<C.y+150*C.s,ready2=f=>overCup(P.x,P.y)||overCup(f.X[0],f.Y[0]);
 function stir(x,power){const c=clamp((x-cupX(14))/(112*C.s),0,1)*COL;for(let i=0;i<=COL;i++)wv[i]+=power*Math.exp(-((i-c)**2)/7)}
 function water(dt){
   const m=ceil(dt/.006),h=dt/m;
@@ -522,7 +523,6 @@ function takePhoto(){
   c.fillStyle=c.createPattern(dots(),'repeat');c.save();c.scale(1.4,1.4);c.fillRect(0,0,PW,PH);c.restore();
   const cw=cv.width,ch=cv.height;cv.width=PW;cv.height=PH;gl.viewport(0,0,PW,PH);draw();c.drawImage(cv,0,0);view=null;cv.width=cw;cv.height=ch;gl.viewport(0,0,cw,ch);draw();
   return new Promise(r=>o.toBlob(r,'image/jpeg',.93))}
-const saver=(async()=>{try{return await window.claude?.use?.('downloads')??null}catch{return null}})();
 // ---------- the wall: all photos ever taken ----------
 const PHOTOS=new Map(),store=(async()=>{try{return await window.claude?.use?.('assets')??null}catch{return null}})(),soon=(p,t=10000)=>Promise.race([p,new Promise(r=>setTimeout(r,t,null))]);
 const TINT=[['#ff6a5e','#c81f26'],['#ffd94a','#f39a16'],['#9fd6ff','#5f8df2'],['#c9a2fb','#8450dd'],['#a9d86c','#5f9d2a'],['#ffb3b0','#f07f85']],TAPE=['#ffe27a','#ffb3ae','#b4e08c','#a6d5fb','#cfb8fa','#ffc48f'];
@@ -616,10 +616,10 @@ async function keepPhoto(){
   const me=shown;const pic=await signed();if(!pic||shown!==me||!me.fresh)return;if(pic!==me.blob){me.blob=pic;me.url=URL.createObjectURL(pic)}
   const{id,url,names,blob}=me,at=new Date().toISOString(),note=t=>{$('wallsay').textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>$('wallsay').textContent='',6000)};me.fresh=false;me.local=true;
   PHOTOS.set(id,{url,names,at,local:true});paste(id,$('photo').getBoundingClientRect());
-  if(!window.claude){try{await ownPhotos.put({id,names,at,blob});note('Saved in this browser.')}catch{note('Your browser did not keep it. Save it as a JPEG instead.')}return}
+  if(!window.claude){try{await ownPhotos.put({id,names,at,blob});note('Saved in this browser.')}catch{note('Your browser did not keep it.')}return}
   const[a,d]=await Promise.all([soon(store),soon(ready)]);
   if(!a||!d){note('On the wall until you close the page. Only editors can keep photos.');return}
-  try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}note('Saved on the wall.')}catch{note('Could not be kept on the wall. You can still save it as a JPEG.')}}
+  try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}note('Saved on the wall.')}catch{note('Could not be kept on the wall.')}}
 ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
   for(const x of s.docs){const v=x.data()||{};seen.add(x.id);if(!/^[\w-]{8,64}$/.test(v.asset||'')||PHOTOS.get(x.id)?.asset)continue;const had=PHOTOS.get(x.id);PHOTOS.set(x.id,{...had,url:had?.url||'/_blob/'+v.asset,asset:v.asset,local:false,at:String(v.at||''),names:(Array.isArray(v.names)?v.names:[]).map(n=>clean(n)).filter(n=>n&&checkName(n)==='ok').slice(0,14)})}
   if(!s.metadata?.fromCache)for(const[id,p]of PHOTOS)if(!seen.has(id)&&!p.local)PHOTOS.delete(id);if(WALL)hang()},()=>{}));
@@ -628,11 +628,6 @@ $('down').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Take dow
   const id=shown.id,p=PHOTOS.get(id);try{if(p?.asset){const d=await soon(ready);if(!d)throw 0;await d.doc('photos/'+id).delete();const a=await soon(store);a?.delete(p.asset).catch(()=>{})}else if(!window.claude)await ownPhotos.remove(id);PHOTOS.delete(id);$('shot').close();hang()}catch{$('saved').textContent='You can’t take this photo down.'}};
 $('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);$('make').onclick=()=>{wall(false);studio(true)};
 $('again2').onclick=()=>$('shot').close();
-$('save').onclick=async()=>{const d=await soon(saver,8000),say2=t=>$('saved').textContent=t;
-  let pic=null;if(shown.fresh){pic=await signed();if(!pic)return}
-  if(!d&&!window.claude){const a=document.createElement('a');a.href=pic?URL.createObjectURL(pic):shown.url;a.download='spring-garden-bouquet.jpg';a.click();say2('Saved.');return}
-  if(!d){say2('Right-click the photo and choose “Save image as…”.');return}
-  try{jpeg=pic||jpeg||await(await fetch(shown.url)).blob();await d.save({filename:'spring-garden-bouquet.jpg',data:jpeg});say2('Saved.')}catch{say2('Not saved. You can also right-click the photo to save it.')}};
 // the title grows the whole garden again
 $('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
 $('about').onclick=()=>$('info').showModal();for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('.shut'))d.close()};
@@ -647,7 +642,7 @@ function tick(now){
   blow(dt);
   for(let i=1;i<=n;i++)step(dt/n,P.lx+tx*i/n,P.ly+ty*i/n);P.lx=P.x;P.ly=P.y;
   const go=ST.on?1:0;if(ST.k!==go){ST.k=still?go:clamp(ST.k+(go?1:-1)*dt/.75,0,1);glassTo()}
-  drift(dt);glide(dt);draw();const over=P.on&&!P.pan?near(P.x,P.y,16):null;hover(!ST.on&&P.on&&!P.f&&!P.pan&&(onGlass(P.x,P.y)||over?.f.st==='cup'),dt);stage.className=P.f?'has':P.pan?'pan':HOV.on?'cup':'';tag(over);
+  drift(dt);glide(dt);draw();const over=P.on&&!P.pan?near(P.x,P.y,16):null;hover(!ST.on&&P.on&&!P.pan&&(P.f?P.mode==='hold'&&ready2(P.f):abs(P.x-C.x)<54*C.s&&onGlass(P.x,P.y)),dt);stage.className=P.f?'has':P.pan?'pan':onGlass(P.x,P.y)&&!ST.on&&P.on?'cup':'';tag(over);
 }
 const loop=t=>{tick(t);requestAnimationFrame(loop)};
 const im=new Image();im.onload=()=>{
