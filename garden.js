@@ -575,7 +575,7 @@ async function paste(id,from){
   if(still||!el.animate){end();return}
   // the studio melts into the wall, and the other photos come up behind
   const soft={duration:700,easing:'ease-in-out',fill:'backwards'};
-  $('wall').animate([{backgroundColor:'#fff0'},{backgroundColor:'#fff'}],soft);for(const side of['::before','::after'])$('wall').animate([{opacity:0},{}],{...soft,pseudoElement:side});$('make').animate([{opacity:0},{opacity:1}],{...soft,delay:250});
+  $('wall').animate([{backgroundColor:'#fff0'},{backgroundColor:'#fff'}],soft);for(const side of['::before','::after'])$('wall').animate([{opacity:0},{}],{...soft,pseudoElement:side});
   for(const p of document.querySelectorAll('.print'))if(p!==el)p.animate([{opacity:0},{opacity:1}],{...soft,delay:120});
   // the photo hangs from its pin, but it flies around its own middle: work out where that middle ends up
   const w=el.offsetWidth,h=el.offsetHeight,x=box.left+el.offsetLeft,y=box.top+el.offsetTop,deg=parseFloat(el.style.getPropertyValue('--r')),a=deg*PI/180,px=w*parseFloat(el.style.getPropertyValue('--ox'))/100,vx=w/2-px,vy=h/2-6,
@@ -626,7 +626,7 @@ ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
 if(!window.claude&&typeof ownPhotos==='object')ownPhotos.all().then(l=>{for(const p of l)if(p.blob&&!PHOTOS.has(p.id))PHOTOS.set(p.id,{url:URL.createObjectURL(p.blob),names:p.names||[],at:String(p.at||''),local:true});if(WALL)hang()}).catch(()=>{});
 $('down').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Take down for good?'){b.textContent='Take down for good?';return}
   const id=shown.id,p=PHOTOS.get(id);try{if(p?.asset){const d=await soon(ready);if(!d)throw 0;await d.doc('photos/'+id).delete();const a=await soon(store);a?.delete(p.asset).catch(()=>{})}else if(!window.claude)await ownPhotos.remove(id);PHOTOS.delete(id);$('shot').close();hang()}catch{$('saved').textContent='You can’t take this photo down.'}};
-$('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);$('make').onclick=()=>{wall(false);studio(true)};
+$('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);
 $('again2').onclick=()=>$('shot').close();
 // the title grows the whole garden again
 $('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
