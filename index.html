@@ -35,7 +35,7 @@ form{position:fixed;left:50%;bottom:max(20px,calc(74px*var(--s,1)));transform:tr
 #go:focus-visible,nav button:focus-visible,.shut:focus-visible{outline:3px solid #8bc94e;outline-offset:3px}
 #say{position:absolute;left:16px;right:0;bottom:calc(100% + 8px);margin:0;font-size:13px;color:var(--green);text-shadow:0 0 5px #fff,0 0 5px #fff}
 /* the glass card from Figma: 842 px wide in a 1512 px frame */
-dialog{border:0;border-radius:40px;padding:58px 34px 55px 33px;width:min(842px,56vw);min-width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:#000;background:#d9d9d957;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px #ffffff80,inset 6px 8px 22px -12px #0000001f}
+dialog{border:0;border-radius:40px;padding:34px 34px 44px;width:min(842px,56vw);min-width:min(620px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;color:#000;background:#d9d9d957;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px #ffffff80,inset 6px 8px 22px -12px #0000001f}
 dialog:focus{outline:0}
 dialog::backdrop{background:none}
 dialog h2{margin:0 0 10px;font:700 17px/1.55 Helvetica,Arial,sans-serif}
@@ -43,10 +43,12 @@ dialog p{margin:0 0 14px;font-size:17px;line-height:1.55}
 dialog p+h2{margin-top:30px}dialog p:last-child{margin:0}
 dialog a{color:var(--green)}
 @media(min-width:760px) and (min-height:720px){dialog{translate:0 -5.9dvh}}
-.shut{position:absolute;right:20px;top:20px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
+/* the x stands on the line of the first title, and its right edge on the edge of the text */
+dialog .shut+h2{padding-right:44px}
+.shut{position:absolute;right:23px;top:29px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
 .shut::after{content:"";position:absolute;inset:-4px}.shut:hover{opacity:.5}
 @media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
-@media(max-width:600px){dialog{border-radius:28px;padding:48px 22px 30px}.shut{right:14px;top:14px}dialog h2,dialog p{font-size:16px}}
+@media(max-width:600px){dialog{border-radius:28px;padding:24px 22px 30px}.shut{right:11px;top:18px}dialog h2,dialog p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* studio */
 #pool{left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;opacity:0;background:radial-gradient(closest-side,#8cc4fa,#8cc4fa00)}
@@ -127,7 +129,9 @@ header{z-index:2}
 <h2>How does it work?</h2>
 <p>Every letter grows one petal. The first letter picks the color. The first vowel makes it light, classic or deep. Red never mixes with blue or purple.</p>
 <p>The sound shapes the petals. Soft names (b, l, m, n) grow round or frilly petals, sharp names (k, p, t) grow pointed or thin ones, and names in between grow hearts.</p>
-<p>The rhythm and the last letter build the plant: an open flower, a tulip, a fan, a double flower, bells, small blooms on branches, a tall spike or a round cluster. Two leaves after a vowel, one after a consonant. You can also collect flowers in the glass and take a photo of your bouquet.</p></dialog>
+<p>The rhythm and the last letter build the plant: an open flower, a tulip, a fan, a double flower, bells, small blooms on branches, a tall spike or a round cluster. Two leaves after a vowel, one after a consonant. You can also collect flowers in the glass and take a photo of your bouquet.</p>
+<h2>About Aiya</h2>
+<p>Aiya is a senior at Parsons and a product designer based in New York. She likes coffee, flowers, and her portfolio is <a href="https://aiyazhumagaliyeva.com" target="_blank" rel="noopener">aiyazhumagaliyeva.com</a>. Check her out if you like this website!</p></dialog>
 <dialog id="care" tabindex="-1" autofocus><button class="shut" type="button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><h2>You matter</h2>
 <p>If you’re thinking about suicide or hurting yourself, you can call or text <b>988</b> (US, any time) to talk to someone. Outside the US: <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a></p>
 <p>What you wrote was not saved.</p></dialog>
