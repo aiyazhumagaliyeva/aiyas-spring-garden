@@ -17,7 +17,9 @@ function ownDB(url){
   const move=async()=>{for(const f of local.read()){try{if(typeof checkName!=='function'||checkName(String(f.name))==='ok'){const j=await post(f);if(!j.ok&&j.error!=='name'&&j.error!=='id')return;if(j.ok)sent.set(f.id,{f,t:Date.now()})}
       local.keep(local.read().filter(q=>q.id!==f.id))}catch{return}}};
   return{collection:n=>n==='flowers'?{onSnapshot(show,fail){let first=true,busy=false;
-      const go=async()=>{if(busy||(!first&&document.hidden))return;busy=true;try{show(shape(await read()));first=false}catch(e){if(first)fail?.(e)}busy=false};
+      // the garden from the last visit is there at once, then the Sheet brings the news
+      try{const l=JSON.parse(localStorage.getItem('garden-seen')||'[]');if(l.length)show({...shape(l),metadata:{fromCache:true}})}catch{}
+      const go=async()=>{if(busy||(!first&&document.hidden))return;busy=true;try{const l=await read();show(shape(l));first=false;try{localStorage.setItem('garden-seen',JSON.stringify(l))}catch{}}catch(e){if(first)fail?.(e)}busy=false};
       go().then(async()=>{if(local.read().length){await move();go()}});const t=setInterval(go,30000);document.addEventListener('visibilitychange',go);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',go)}}}:none,
     doc:p=>({async set(d){const f={id:p.split('/')[1],...d};
       const j=await post(f);if(!j.ok)throw Error(j.error||'refused');

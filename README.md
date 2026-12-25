@@ -31,6 +31,8 @@ Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETU
 - Sound: petal shape
 - Vowels and last letter: type of plant
 
+- Place: the first flowers are in the middle, newer ones grow around them. Names of the same color stand near each other
+
 The same name always grows the same flower.
 
 ## Credits

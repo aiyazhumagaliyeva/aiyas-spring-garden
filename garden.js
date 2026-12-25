@@ -14,7 +14,7 @@ const WIND={radius:84,power:.9,fade:1.15,flutter:.2}; // width of the gust (px),
 const GROW=2.1,REGROW=5,FADE=10; // seconds until a new flower grows back, and until a dropped flower is gone
 const CUP={full:14,water:.52,rise:.012,splash:620}; // flowers it holds, how full of water, how much each flower lifts it, how strong the splash is
 const HOLD={firm:1,pull:40,weight:1}; // firm: how stiff a picked stem is; pull: how hard you pull before it comes out, px; weight: how much the head drags behind
-const SPACE={between:112,clash:145,sprout:34,closest:22}; // smallest distance between two flowers, between colors that clash, and to a sprout (Figma px); closest: flowers around the middle at the closest zoom, so about 15 or more stay in frame
+const SPACE={between:140,clash:168,sprout:34,closest:22}; // smallest distance between two flowers, between colors that clash, and to a sprout (Figma px); closest: flowers around the middle at the closest zoom, so about 15 or more stay in frame
 const KIND_COLOR={bell:'blue',spike:'purple',red:'red',daisy:'yellow',droop:'yellow',pink:'pink'};
 const FORM_MOVE={open:'red',tulip:'pink',fan:'daisy',double:'red',bells:'bell',umbel:'pink',spike:'spike',cluster:'daisy'};
 const $=id=>document.getElementById(id),{PI,sin,cos,min,max,abs,hypot,atan2,sqrt,ceil,floor}=Math;
@@ -154,13 +154,10 @@ function plant(sp,fx,fy,flip,o={}){
   const f={sp,mv:MOVE[sp.kind],fx,fy,flip,z:sp.size||1,st:'field',g:0,gv:0,goal:1,wait:0,lean:0,pu:0,q:[0,0,0],v:[0,0,0],root:0,rv:0,rg:0,k:0,kg:0,al:1,ph:wave(++ids)*6.3,
     hd:sp.parts.map(()=>({o:0,a:0,v:0})),X:new Float32Array(N+1),Y:new Float32Array(N+1),A:new Float32Array(N),...o};
   f.px=ox+fx*kx;f.py=oy+fy*ky;f.ax=f.px;f.ay=f.py;f.s=S*f.z;shape(f);return f}
-function garden(){
-  for(const[id,x,y,m]of F.plants){const sp=SP[id],b=sp.pt[0],u=F.u;plants.push(plant(sp,x+(m?sp.W-b[0]:b[0])*u,y+b[1]*u,m?-1:1,{wait:still?0:.2+wave(x)*2.2}))}
-}
 // first load, or the window changed between phone and desktop
 function replant(){
   const names=[...NAMES];NAMES.clear();plants=[];loose=[];sprouts=F===WIDE?[...SPROUTS]:[];turfed.clear();
-  Object.assign(V0,{size:1,toSize:1,tall:1,toTall:1,z:1,toZ:1,x:MX,y:MY,toX:MX,toY:MY,user:false});camera();garden();grass(.6);
+  Object.assign(V0,{size:1,toSize:1,tall:1,toTall:1,z:1,toZ:1,x:MX,y:MY,toX:MX,toY:MY,user:false});camera();grass(.6);
   for(const[id,f]of names){const n=grow(id,f.name,f.raw[0],f.raw[1],.3);n.fresh=f.fresh}
 }
 let sprouts=[];const SPROUTS=ART.sprouts.map((s,i)=>({...s,uv:ART.uv[s.u],a:0,v:0,pu:0,g:0,wait:still?0:.1+wave(i+40)*1.6,ph:i}));
@@ -216,7 +213,7 @@ function pick(f,j){
   f.st='hold';f.k=j;f.ax=f.X[j];f.ay=f.Y[j];f.sleep=0;P.f=f;P.mode='hold';if(f.wet){stir(f.X[6],-CUP.splash*.6);f.wet=0}f.t=0;arrange()}
 const grip=f=>{const a=f.A[min(N-1,P.j)]-P.ga,c=cos(a),s=sin(a);return[P.gx*c-P.gy*s,P.gx*s+P.gy*c]};
 function drop(f){
-  if(ready2(f)){putIn(f);return}
+  if(catches(P.x,P.y)||catches(f.X[0],f.Y[0])||catches(f.X[15],f.Y[15])){putIn(f);return}
   f.t=0;  let low=0;for(const y of f.Y)low=max(low,y);
   f.st='lie';f.vx=clamp(P.vx*.55,-520,520);f.vy=clamp(P.vy*.55,-420,420);f.ly=clamp(low+34*S,oy+(MY-F.up*V0.size*V0.tall)*ky,oy+(MY+F.down*V0.size*V0.tall)*ky)}
 
@@ -276,7 +273,9 @@ function hover(on,dt){if(on&&!HOV.on&&!still)stir(cupX(34),150);HOV.on=on;if(sti
 const cupX=u=>C.x+(u-70)*C.s,cupY=v=>C.y+(v-12)*C.s,surface=()=>154-142*level;
 const onGlass=(x,y)=>abs(x-C.x)<62*C.s&&y>C.y-6*C.s&&y<C.y+154*C.s;
 // a flower goes in only when the mouse, or the end of its stem, is right over the glass
-const overCup=(x,y)=>abs(x-C.x)<48*C.s&&y>C.y-34*C.s&&y<C.y+150*C.s,ready2=f=>overCup(P.x,P.y)||overCup(f.X[0],f.Y[0]);
+const overCup=(x,y)=>abs(x-C.x)<48*C.s&&y>C.y-34*C.s&&y<C.y+150*C.s;
+// let go anywhere in the space above the glass and it falls in
+const catches=(x,y)=>abs(x-C.x)<72*C.s&&y>C.y-(F===PHONE?200:320)*C.s&&y<C.y+160*C.s,ready2=f=>overCup(P.x,P.y)||overCup(f.X[0],f.Y[0]);
 function stir(x,power){const c=clamp((x-cupX(14))/(112*C.s),0,1)*COL;for(let i=0;i<=COL;i++)wv[i]+=power*Math.exp(-((i-c)**2)/7)}
 function water(dt){
   const m=ceil(dt/.006),h=dt/m;
@@ -453,16 +452,20 @@ const colorOf=f=>f.sp.color||KIND_COLOR[f.sp.kind];
 function room(x,y,color){
   for(const f of plants)if(hypot(x-f.fx,(y-f.fy)*1.8)<(CLASH[color]?.includes(colorOf(f))?SPACE.clash:SPACE.between)*F.u)return false;
   for(const s of sprouts)if(!s.turf&&hypot(x-s.x-s.bx,(y-s.y-s.h)*1.8)<SPACE.sprout)return false;return true}
-// The garden takes over the whole canvas: it starts in the middle and spreads up, down and to the sides at the same time.
-// Every new flower goes to the emptiest place. When the canvas is full, the field gets bigger and everything zooms out.
-const spread=()=>min(1,.6+NAMES.size*.035);
+// Every flower stands for a name, and its place says when it was planted: the first ones are in the middle, newer ones grow around them.
+// KIN: names of the same kind (same color, so the same group of first letters) like to stand near each other. 0 = only the date counts.
+// When the canvas is full, the field gets bigger and everything zooms out.
+const KIN=.3,HEART=.12; // HEART: how far below the middle the first flower is rooted, so that its head is in the middle
+const spread=()=>min(1,.34+sqrt(NAMES.size)*.12);
 function place(id,color){
   let h=7;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const rnd=()=>((h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9>>>0)/4294967296);
-  for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=-1;
-    for(let i=0;i<340;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.8+abs(v)**2.8>1)continue; // a rounded rectangle, like the screen
-      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)<.35&&v*k>.6)continue; // leave the glass free
+  const kin=plants.filter(f=>colorOf(f)===color);
+  for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=1e9;
+    for(let i=0;i<600;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.5+abs(v)**2.5>1)continue; // a rounded rectangle, like the screen
+      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)>.86||abs(u*k)<.35&&v*k>.6)continue; // leave the glass free
       const x=MX+u*k*F.rx*g,y=MY+(F.dy+v*k*F.ry)*g;if(!room(x,y,color))continue;
-      let d=1e9;for(const f of plants)d=min(d,hypot(x-f.fx,(y-f.fy)*1.8));if(d>b){b=d;best=[Math.round(x),Math.round(y)]}}
+      let near=1e9;for(const f of kin)near=min(near,hypot((x-f.fx)/F.rx,(y-f.fy)/F.ry)/g);
+      const cost=hypot(u*k,v*k-HEART)+(kin.length?KIN*min(1,near):0);if(cost<b){b=cost;best=[Math.round(x),Math.round(y)]}}
     if(best){best.g=g;best.k=k;return best}}}
 // grass: the little round sprouts from Figma. As the field grows, small groups of 1 to 3 come up here and there, with room between them
 const TURF={every:[235,118],chance:.5,apart:120},turfed=new Set();
@@ -546,12 +549,12 @@ function hang(){ // like by hand: different sizes, angles and gaps, pins or pape
 let WALL=false;
 function wall(on){if(on&&ST.on)studio(false);WALL=on;document.body.classList.toggle('wall',on);$('name').blur();if(pre)pre.goal=0;if(on){hang();$('wall').scrollTop=0}}
 // one photo in front: just taken, or picked from the wall
-function front(url,mode){$('note').hidden=mode==='wall';$('note').value='';$('wrote').textContent='';$('photo').src=url;$('saved').textContent='';$('down').hidden=mode!=='wall'||!shown?.asset&&!shown?.local;$('down').textContent='Take down';$('see').hidden=mode==='wall';$('again2').textContent=mode==='wall'?'Close':'Take another';if(!$('shot').open)$('shot').showModal()}
+function front(url,mode){$('note').hidden=mode==='wall';$('note').value='';$('wrote').textContent='';$('photo').src=url;$('saved').textContent='';$('see').hidden=$('again2').hidden=mode==='wall';$('save').hidden=$('close').hidden=mode!=='wall';if(!$('shot').open)$('shot').showModal()}
 function view1(id){shown={id,...PHOTOS.get(id)};jpeg=null;front(shown.url,'wall')}
 $('snap').onclick=async()=>{const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   const names=[...new Set(loose.filter(f=>f.st==='cup'&&f.name).map(f=>f.name))].slice(0,14);jpeg=await takePhoto();
   let pid;do pid=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)).slice(0,36);while(wave(hash(pid)*.37+38.5)<.45); // new photos get tape
-  shown={id:pid,url:URL.createObjectURL(jpeg),names,blob:jpeg,fresh:true};$('see').textContent='Save on wall';$('see').disabled=false;front(shown.url,'new')};
+  shown={id:pid,url:URL.createObjectURL(jpeg),names,blob:jpeg,fresh:true};front(shown.url,'new')};
 // the photo flies from the studio to its place, touches the wall, and then the pin goes in or the tapes stick down one after the other
 // a strip of paper tape: one end touches first, then the strip is laid down piece by piece until it is flat, and pressed
 async function stick(k,photo){
@@ -624,10 +627,13 @@ ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
   for(const x of s.docs){const v=x.data()||{};seen.add(x.id);if(!/^[\w-]{8,64}$/.test(v.asset||'')||PHOTOS.get(x.id)?.asset)continue;const had=PHOTOS.get(x.id);PHOTOS.set(x.id,{...had,url:had?.url||'/_blob/'+v.asset,asset:v.asset,local:false,at:String(v.at||''),names:(Array.isArray(v.names)?v.names:[]).map(n=>clean(n)).filter(n=>n&&checkName(n)==='ok').slice(0,14)})}
   if(!s.metadata?.fromCache)for(const[id,p]of PHOTOS)if(!seen.has(id)&&!p.local)PHOTOS.delete(id);if(WALL)hang()},()=>{}));
 if(!window.claude&&typeof ownPhotos==='object')ownPhotos.all().then(l=>{for(const p of l)if(p.blob&&!PHOTOS.has(p.id))PHOTOS.set(p.id,{url:URL.createObjectURL(p.blob),names:p.names||[],at:String(p.at||''),local:true});if(WALL)hang()}).catch(()=>{});
-$('down').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Take down for good?'){b.textContent='Take down for good?';return}
-  const id=shown.id,p=PHOTOS.get(id);try{if(p?.asset){const d=await soon(ready);if(!d)throw 0;await d.doc('photos/'+id).delete();const a=await soon(store);a?.delete(p.asset).catch(()=>{})}else if(!window.claude)await ownPhotos.remove(id);PHOTOS.delete(id);$('shot').close();hang()}catch{$('saved').textContent='You can’t take this photo down.'}};
+const saver=(async()=>{try{return await window.claude?.use?.('downloads')??null}catch{return null}})();
+$('save').onclick=async()=>{const say2=t=>$('saved').textContent=t,name='spring-garden-bouquet.jpg';
+  if(!window.claude){const a=document.createElement('a');a.href=shown.url;a.download=name;a.click();say2('Saved.');return}
+  const d=await soon(saver,8000);if(!d){say2('Right-click the photo and choose “Save image as…”.');return}
+  try{await d.save({filename:name,data:await(await fetch(shown.url)).blob()});say2('Saved.')}catch{say2('Not saved. You can also right-click the photo to save it.')}};
 $('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);
-$('again2').onclick=()=>$('shot').close();
+$('again2').onclick=$('close').onclick=()=>$('shot').close();
 // the title grows the whole garden again
 $('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
 $('about').onclick=()=>$('info').showModal();for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('.shut'))d.close()};
