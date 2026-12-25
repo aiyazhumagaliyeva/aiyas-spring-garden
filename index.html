@@ -47,7 +47,7 @@ dialog a{color:var(--green)}
 dialog .shut+h2{padding-right:44px}
 .shut{position:absolute;right:23px;top:29px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
 .shut::after{content:"";position:absolute;inset:-4px}.shut:hover{opacity:.5}
-@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}#sound{padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
+@media(max-width:759px){header{left:0;right:0}header::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-12px;height:104px;background:linear-gradient(#fff 34%,#fffc 62%,#fff0)}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}#sound{padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
 @media(max-width:375px){#home{font-size:17.5px}}
 @media(max-width:600px){dialog{border-radius:28px;padding:24px 22px 30px}.shut{right:11px;top:18px}dialog h2,dialog p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
