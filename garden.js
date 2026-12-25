@@ -109,8 +109,8 @@ let ga=1;const V=(x,y,u,v,a)=>{const i=vn*FL;if(i+FL>vb.length)return;a*=ga;vb[i
 let W,H,S,kx,ky,ox,oy,plants=[],loose=[];
 // the two Figma frames. mx,my: middle of the green; gw,gh: its size; rx,ry,dy: where new flowers may stand; u: size of a flower
 const WIDE={mx:756,my:546,gw:1580,gh:476,rx:690,ry:243,dy:26,grow:.95,u:1,fat:1,gap:1,up:91,down:189};
-// the phone fills the whole screen: top and foot are where the highest and the lowest flowers are rooted (px from the header, and part of the glass)
-const PHONE={mx:201,my:483,gw:598,gh:476,rx:168,ry:195,dy:0,grow:.6,u:.7717,fat:1.25,gap:.72,up:195,down:195,top:178,foot:.62};
+// the phone fills the whole screen: top and foot are where the highest and the lowest flowers are rooted (px from the top of the screen, and px of free space above the glass)
+const PHONE={mx:201,my:483,gw:598,gh:476,rx:168,ry:195,dy:0,grow:.6,u:.7717,fat:1.25,gap:.72,up:195,down:195,top:172,foot:46};
 let F=null,MX=756,MY=546;
 // size: how much the field has grown (1 = Figma). z: zoom, x,y: the place in the middle of the screen. The "to" values are where it is gliding.
 const V0={size:1,toSize:1,tall:1,toTall:1,z:1,toZ:1,x:MX,y:MY,toX:MX,toY:MY,max:1.2,user:false},B={};
@@ -118,7 +118,7 @@ const fit=()=>1/V0.toSize,C={x:0,y:0,s:1},HOME={x:0,y:0,s:1},DESK={x:0,y:0,s:1},
 function layout(){
   W=innerWidth;H=innerHeight;const d=min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;gl.viewport(0,0,cv.width,cv.height);
   const was=F;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
-  if(F===PHONE){const c=min(W/402,H/700),g=clamp(c*F.u*.86,.5,.78),foot=H-80-156*g*(1-F.foot);B.S=c*F.u;B.kx=(W/2-26)/F.rx;B.ky=(foot-F.top)/2/F.ry;B.cx=W/2;B.cy=(foot+F.top)/2}
+  if(F===PHONE){const c=min(W/402,H/700),g=clamp(c*F.u*.86,.5,.78),foot=H-80-156*g-F.foot;B.S=c*F.u;B.kx=(W/2-26)/F.rx;B.ky=(foot-F.top)/2/F.ry;B.cx=W/2;B.cy=(foot+F.top)/2;B.gh=foot-F.top+176}
   else{B.S=min(W/FW,H/FH);B.kx=min(W/FW,B.S*1.3);B.ky=B.S;B.cx=W/2;B.cy=(H-FH*B.S)*.6+MY*B.S}
   const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=120*B.S+70*c;HOME.y=H-22-160*c;
   if(F===PHONE){HOME.s=clamp(B.S*.86,.5,.78);HOME.x=W/2;HOME.y=H-80-156*HOME.s}
@@ -130,7 +130,7 @@ function layout(){
 // put the current zoom and place on screen
 function camera(){
   const o={ox,oy,kx,ky};S=B.S*V0.z;kx=B.kx*V0.z;ky=B.ky*V0.z;ox=B.cx-V0.x*kx;oy=B.cy-V0.y*ky;
-  const gw=F.gw*V0.size*kx,gh=F.gh*V0.size*V0.tall*ky,gy=oy+(MY+F.dy*(V0.tall-1)/F.grow*V0.size)*ky;
+  const zoom=V0.z*V0.size,gw=F===PHONE?W*1.5*zoom:F.gw*V0.size*kx,gh=F===PHONE?B.gh*zoom:F.gh*V0.size*V0.tall*ky,gy=F===PHONE?oy+MY*ky-34*zoom:oy+(MY+F.dy*(V0.tall-1)/F.grow*V0.size)*ky;
   $('ground').style.transform=`translate(${ox+MX*kx-gw/2}px,${gy-gh/2}px) scale(${gw/1000},${gh/1000})`;
   $('noise').style.backgroundPosition=`${Math.round(ox+MX*kx)}px ${Math.round(oy+MY*ky)}px`;
   for(const f of plants){f.px=ox+f.fx*kx;f.py=oy+f.fy*ky;f.ax=f.px;f.ay=f.py;f.s=S*f.z}
@@ -463,7 +463,7 @@ function place(id,color){
   const kin=plants.filter(f=>colorOf(f)===color);
   for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=1e9;
     for(let i=0;i<600;i++){const u=rnd()*2-1,v=rnd()*2-1;if(abs(u)**2.5+abs(v)**2.5>1)continue; // a rounded rectangle, like the screen
-      if(F===WIDE?u*k<-.6&&v*k>.45:abs(u*k)<.4&&v*k>.62)continue; // leave the glass free
+      if(F===WIDE&&u*k<-.5&&v*k>.34)continue; // leave the glass free
       const x=MX+u*k*F.rx*g,y=MY+(F.dy+v*k*F.ry)*g;if(!room(x,y,color))continue;
       let near=1e9;for(const f of kin)near=min(near,hypot((x-f.fx)/F.rx,(y-f.fy)/F.ry)/g);
       const cost=hypot(u*k,v*k-HEART)+(kin.length?KIN*min(1,near):0);if(cost<b){b=cost;best=[Math.round(x),Math.round(y)]}}
