@@ -109,28 +109,30 @@ let ga=1;const V=(x,y,u,v,a)=>{const i=vn*FL;if(i+FL>vb.length)return;a*=ga;vb[i
 let W,H,S,kx,ky,ox,oy,plants=[],loose=[];
 // the two Figma frames. mx,my: middle of the green; gw,gh: its size; rx,ry,dy: where new flowers may stand; u: size of a flower
 const WIDE={mx:756,my:546,gw:1580,gh:476,rx:690,ry:243,dy:26,grow:.95,u:1,fat:1,gap:1,up:91,down:189};
-// the phone fills the whole screen: top and foot are where the highest and the lowest flowers are rooted (px from the top of the screen, and px of free space above the glass)
-const PHONE={mx:201,my:483,gw:598,gh:476,rx:168,ry:195,dy:0,grow:.6,u:.7717,fat:1.25,gap:.72,up:195,down:195,top:172,foot:46};
+// the phone, measured in Aiya's iPhone frame (402 x 874): flowers stand in rows, every second row is shifted by half a step.
+// step: distance between flowers, sideways and between rows. top: root of the highest flowers. free: space between the lowest ones and the glass. cup: size of the glass
+const PHONE={mx:201,my:414,gw:450,gh:560,rx:195,ry:224,dy:0,grow:0,u:.7717,fat:1.25,gap:1,up:224,down:224,step:[104,60],top:.217,free:46,cup:.56};
 let F=null,MX=756,MY=546;
 // size: how much the field has grown (1 = Figma). z: zoom, x,y: the place in the middle of the screen. The "to" values are where it is gliding.
 const V0={size:1,toSize:1,tall:1,toTall:1,z:1,toZ:1,x:MX,y:MY,toX:MX,toY:MY,max:1.2,user:false},B={};
 const fit=()=>1/V0.toSize,C={x:0,y:0,s:1},HOME={x:0,y:0,s:1},DESK={x:0,y:0,s:1},ST={on:false,k:0,v:0}; // the glass now, in its corner, and in the studio; ST.k: 0 garden, 1 studio
 function layout(){
   W=innerWidth;H=innerHeight;const d=min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;gl.viewport(0,0,cv.width,cv.height);
-  const was=F;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
-  if(F===PHONE){const c=min(W/402,H/700),g=clamp(c*F.u*.86,.5,.78),foot=H-80-156*g-F.foot;B.S=c*F.u;B.kx=(W/2-26)/F.rx;B.ky=(foot-F.top)/2/F.ry;B.cx=W/2;B.cy=(foot+F.top)/2;B.gh=foot-F.top+176}
+  const was=F;let was2=false;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
+  if(F===PHONE){const c=W/402;HOME.s=F.cup*c;HOME.x=W/2;HOME.y=H-80-156*HOME.s;
+    const foot=HOME.y-F.free*min(1,H/800),top=max(150,H*F.top),half=(foot-top)/2;if(was!==F||abs(W-(F.w||0))>40){F.w=W;F.ry=F.up=F.down=max(90,half/c);was2=was===F}
+    B.kx=c;B.ky=half/F.ry;B.S=F.u*c;B.cx=W/2;B.cy=(foot+top)/2}
   else{B.S=min(W/FW,H/FH);B.kx=min(W/FW,B.S*1.3);B.ky=B.S;B.cx=W/2;B.cy=(H-FH*B.S)*.6+MY*B.S}
-  const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=120*B.S+70*c;HOME.y=H-22-160*c;
-  if(F===PHONE){HOME.s=clamp(B.S*.86,.5,.78);HOME.x=W/2;HOME.y=H-80-156*HOME.s}
+  if(F===WIDE){const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=120*B.S+70*c;HOME.y=H-22-160*c}
   DESK.s=clamp(min((H-225)/385,W/520),.6,2.4);DESK.x=W/2;DESK.y=H-172-160*DESK.s;glassTo();
   for(const f of loose)if(f.st==='cup')f.jump=1;
-  if(was!==F)replant();
+  if(was!==F||was2)replant();
   document.documentElement.style.setProperty('--s',min(1,H/FH));closest();camera();
 }
 // put the current zoom and place on screen
 function camera(){
   const o={ox,oy,kx,ky};S=B.S*V0.z;kx=B.kx*V0.z;ky=B.ky*V0.z;ox=B.cx-V0.x*kx;oy=B.cy-V0.y*ky;
-  const zoom=V0.z*V0.size,gw=F===PHONE?W*1.5*zoom:F.gw*V0.size*kx,gh=F===PHONE?B.gh*zoom:F.gh*V0.size*V0.tall*ky,gy=F===PHONE?oy+MY*ky-34*zoom:oy+(MY+F.dy*(V0.tall-1)/F.grow*V0.size)*ky;
+  const zoom=V0.z*V0.size,gw=F===PHONE?W*2.015*zoom:F.gw*V0.size*kx,gh=F===PHONE?H*.952*zoom:F.gh*V0.size*V0.tall*ky,gy=F===PHONE?oy+MY*ky+(H*.459-B.cy)*zoom:oy+(MY+F.dy*(V0.tall-1)/F.grow*V0.size)*ky;
   $('ground').style.transform=`translate(${ox+MX*kx-gw/2}px,${gy-gh/2}px) scale(${gw/1000},${gh/1000})`;
   $('noise').style.backgroundPosition=`${Math.round(ox+MX*kx)}px ${Math.round(oy+MY*ky)}px`;
   for(const f of plants){f.px=ox+f.fx*kx;f.py=oy+f.fy*ky;f.ax=f.px;f.ay=f.py;f.s=S*f.z}
@@ -207,7 +209,7 @@ const up=e=>{if(!e.isPrimary)return;P.down=false;P.pan=null;if(P.tap&&e.type==='
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('pointerleave',()=>{if(!P.down)P.on=false});
 function pick(f,j){
   if(f.st==='field'){SOUND.pick(); // the root stays: a new one grows in the same place
-    const i=plants.indexOf(f);plants[i]=plant(f.sp,f.fx,f.fy,f.flip,{wait:REGROW,name:f.name,id:f.id,raw:f.raw,fresh:f.fresh,tilt:f.tilt});if(f.id)NAMES.set(f.id,plants[i]);loose.push(f);
+    const i=plants.indexOf(f);plants[i]=plant(f.sp,f.fx,f.fy,f.flip,{wait:REGROW,name:f.name,id:f.id,raw:f.raw,sx:f.sx,sy:f.sy,fresh:f.fresh,tilt:f.tilt});if(f.id)NAMES.set(f.id,plants[i]);loose.push(f);
     const lying=loose.filter(l=>l.st==='lie');if(lying.length>11)lying[0].gone=1;
   }else{loose.splice(loose.indexOf(f),1);loose.push(f)}
   // nothing jumps here: same shape, same place, only the root lets go
@@ -458,7 +460,16 @@ function room(x,y,color){
 // When the canvas is full, the field gets bigger and everything zooms out.
 const KIN=.3,HEART=.12; // HEART: how far below the middle the first flower is rooted, so that its head is in the middle
 const spread=()=>min(1,(F===PHONE?.5:.34)+sqrt(NAMES.size)*.12);
+// phone: the free place in the rows that is nearest to the middle, with a small personal shift
+function row(id,color){
+  const[dx,dy]=F.step,taken=(x,y)=>plants.some(f=>abs(f.sx-x)<1&&abs(f.sy-y)<1);
+  for(let g=V0.toSize;;g*=1.025){let best=null,b=1e9;const J=ceil(F.ry*g/dy),I=ceil(F.rx*g/dx)+1;
+    for(let j=-J;j<=J;j++)for(let i=-I;i<=I;i++){const x=(i+(j%2?.5:0))*dx,y=j*dy;if(abs(x)>F.rx*g||abs(y)>F.ry*g||taken(x,y))continue;
+      let near=1e9,bad=0;for(const f of plants){const d=hypot(x-f.sx,(y-f.sy)*1.5);if(colorOf(f)===color)near=min(near,d);else if(d<dx*1.15&&CLASH[color]?.includes(colorOf(f)))bad+=.12}
+      const c=hypot(x/F.rx,y/F.ry)/g+(near<1e9?KIN*.6*min(1,near/300):0)+bad;if(c<b){b=c;best=[x,y]}}
+    if(best){const[x,y]=best,q=wave(x*.31+y*.17+3),p=wave(x*.13+y*.41+8),o=[Math.round(MX+x+(q-.5)*20),Math.round(MY+y+(p-.5)*18)];o.g=g;o.k=1;o.sx=x;o.sy=y;return o}}}
 function place(id,color){
+  if(F===PHONE)return row(id,color);
   let h=7;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const rnd=()=>((h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9>>>0)/4294967296);
   const kin=plants.filter(f=>colorOf(f)===color);
   for(let g=V0.toSize,k=spread();;k<1?k=min(1,k+.08):g*=1.06){let best=null,b=1e9;
@@ -470,7 +481,7 @@ function place(id,color){
     if(best){best.g=g;best.k=k;return best}}}
 // grass: the little round sprouts from Figma. As the field grows, small groups of 1 to 3 come up here and there, with room between them
 const TURF={every:[235,118],chance:.5,apart:120},turfed=new Set();
-function grass(k){
+function grass(k){if(F===PHONE)return; // no sprouts between the rows on a phone
   const u=F.u,[cx,cy]=[TURF.every[0]*u,TURF.every[1]*u],rx=F.rx*k*V0.toSize*1.02,ry=F.ry*k*V0.toSize*1.04,oy0=MY+F.dy*V0.toSize;
   for(let j=-ceil(ry/cy);j<=ceil(ry/cy);j++)for(let i=-ceil(rx/cx);i<=ceil(rx/cx);i++){
     const key=i+'/'+j,q=n=>wave(i*12.9+j*78.2+n*3.3+(F===PHONE?50:0));if(turfed.has(key))continue;
@@ -486,7 +497,7 @@ function grow(id,name,x,y,wait){
   if(p.g>V0.toSize){V0.toSize=p.g;if(!V0.user)look(0,MX,MY)}
   V0.toTall=max(V0.toTall,1+F.grow*clamp((p.k-.6)/.4,0,1));
   grass(p.k);
-  const f=plant(sp,x,y,r.flip,{id,name,wait,raw,tilt:(wave(r.seed+3)-.5)*(r.form==='bells'?.22:.42)});NAMES.set(id,f);plants.push(f);closest();look(V0.user?V0.toZ:0,V0.toX,V0.toY);return f}
+  const f=plant(sp,x,y,r.flip,{id,name,wait,raw,sx:p.sx,sy:p.sy,tilt:(wave(r.seed+3)-.5)*(r.form==='bells'?.22:.42)});NAMES.set(id,f);plants.push(f);closest();look(V0.user?V0.toZ:0,V0.toX,V0.toY);return f}
 let db;const ready=(async()=>{try{db=await window.claude?.use?.('db')??null}catch{db=null}
   const away=!window.claude&&typeof ownDB==='function';if(away)db=ownDB(typeof SERVER_URL==='string'?SERVER_URL.trim():'');if(away)await new Promise(r=>{const w=()=>F?r():setTimeout(w,50);w()});
   if(db)db.collection('flowers').onSnapshot(s=>{const seen=new Set();let i=0;
@@ -636,7 +647,7 @@ $('save').onclick=async()=>{const say2=t=>$('saved').textContent=t,name='spring-
 $('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);
 $('again2').onclick=$('close').onclick=()=>$('shot').close();
 // the title grows the whole garden again
-$('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
+$('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,sx:f.sx,sy:f.sy,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
 $('about').onclick=()=>$('info').showModal();for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('.shut'))d.close()};
 try{const hot=window.claude?.hot;hot?.snapshot?.(()=>({name:$('name').value}));hot?.ready?.(d=>{if(d?.name&&!$('name').value)$('name').value=d.name})}catch{}
 
