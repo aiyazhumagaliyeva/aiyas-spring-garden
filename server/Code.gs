@@ -35,7 +35,7 @@ function doPost(e) {
     const id = String(d.id || ''), name = String(d.name || '').trim();
     if (!/^[\w-]{8,40}$/.test(id)) return json({ ok: false, error: 'id' });
     // a name: has a letter, no phone numbers, emails, links or Sheet formulas
-    if (name.length > 40 || !/\p{L}/u.test(name) || /^[=+\-@]|[@<>\/\\]|\d{4}|www\./i.test(name)) return json({ ok: false, error: 'name' });
+    if (name.length > 200 || !/\p{L}/u.test(name) || /^[=+\-@]|[@<>\/\\]|\d{4}|www\./i.test(name)) return json({ ok: false, error: 'name' });
     const place = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 100000 ? Math.round(v) : '';
     lock.waitLock(15000);
     const cache = CacheService.getScriptCache(), key = 'm' + Math.floor(Date.now() / 60000), count = Number(cache.get(key) || 0);

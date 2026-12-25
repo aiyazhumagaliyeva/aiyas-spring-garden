@@ -449,7 +449,7 @@ function preview(){
   f.goal=1;pre=f}
 $('name').addEventListener('input',()=>{say('');preview()});
 // ---------- names: growing and keeping them ----------
-const clean=s=>String(s).replace(/\s+/g,' ').trim().slice(0,24);
+const clean=s=>String(s).replace(/\s+/g,' ').trim().slice(0,200); // 200 is only a guard against spam
 const colorOf=f=>f.sp.color||KIND_COLOR[f.sp.kind];
 // is there enough room around this place? depth counts double, because flowers stand behind each other
 function room(x,y,color){
@@ -515,7 +515,7 @@ $('form').addEventListener('submit',async e=>{
   const store=await Promise.race([ready,new Promise(r=>setTimeout(r,10000,null))]);
   if(!store){say('Not saved. Open the garden signed in to Claude to keep your flower.');return}
   try{await store.doc('flowers/'+id).set({name,...(F===WIDE?{x,y}:{}),at:new Date().toISOString()});f.fresh=false;if(store.mine&&F!==PHONE)say('Saved in this browser only.')}
-  catch(err){say(window.claude?'Not saved. You may only have permission to view.':err?.message==='later'?'No connection to the garden now. Your flower waits here and will be sent later.':'Not saved. Please try again later.')}
+  catch(err){say(window.claude?'Not saved. You may only have permission to view.':err?.message==='name'?'This name could not be saved. Please try a shorter one.':err?.message==='later'?'No connection to the garden now. Your flower waits here and will be sent later.':'Not saved. Please try again later.')}
 });
 // ---------- studio: arrange the bouquet and take its photo ----------
 function studio(on){
@@ -616,16 +616,20 @@ async function paste(id,from){
   }catch{}
   for(const r of run)r.cancel();for(const k of hold)k.style.opacity='';shade.remove();el.style.transformOrigin='';el.style.willChange='';el.style.zIndex='';end()}
 // the note: written by hand along the bottom of the picture, and part of the picture from then on
-const FONT="'Beth Ellen','Caveat',cursive",tidy=s=>String(s).replace(/\s+/g,' ').trim().slice(0,32);
-$('note').addEventListener('input',()=>{const t=tidy($('note').value),ok=!t||checkName(t)==='ok',w=$('photo').clientWidth;$('saved').textContent='';$('wrote').textContent=ok?t:'';$('wrote').style.fontSize=w*.041+'px';
-  if($('wrote').scrollWidth>w*.92)$('wrote').style.fontSize=w*.041*w*.9/$('wrote').scrollWidth+'px'});
+const FONT="'Beth Ellen','Caveat',cursive",tidy=s=>String(s).replace(/\s+/g,' ').trim().slice(0,200);
+// short notes stay on one line; longer ones get smaller and go on two or three. Sizes are parts of the photo's width
+const pen=document.createElement('canvas').getContext('2d');
+function lines(t){let out=[],z=.041;const wrap=()=>{pen.font=z*1000+'px '+FONT;out=[];let l='';for(let w of t.split(' ')){while(pen.measureText(w).width>900&&w.length>1){let n=w.length;while(pen.measureText(w.slice(0,n)).width>900)n--;if(l){out.push(l);l=''}out.push(w.slice(0,n));w=w.slice(n)}
+      if(l&&pen.measureText(l+' '+w).width>900){out.push(l);l=w}else l=l?l+' '+w:w}if(l)out.push(l)};
+  for(const[most,least]of[[1,.034],[2,.026],[3,.018],[99,.014]]){for(z=min(z,.041);z>=least;z-=.001){wrap();if(out.length<=most)return{z,out}}z+=.001}return{z,out}}
+$('note').addEventListener('input',()=>{const t=tidy($('note').value),ok=!t||checkName(t)==='ok',w=$('photo').clientWidth,{z,out}=lines(ok?t:'');$('saved').textContent='';$('wrote').textContent=out.join('\n');$('wrote').style.fontSize=w*z+'px'});
 $('note').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('note').blur()}});
 async function signed(){ // the picture with its note, or null if the note is not allowed
   const raw=shown.blob,t=shown.fresh?tidy($('note').value):'';if(!t)return raw;
   const v=checkName(t);if(v!=='ok'){$('note').value='';$('wrote').textContent='';if(v==='self-harm')$('care').showModal();else $('saved').textContent=v==='personal-info'?'Only a name, please. No email, phone or link.':'This note can’t go on a photo. Please write something kind.';return null}
   try{await soon(document.fonts.load("64px "+FONT,t),3000)}catch{}
   const im=await createImageBitmap(raw),o=document.createElement('canvas');o.width=im.width;o.height=im.height;const c=o.getContext('2d');c.drawImage(im,0,0);
-  let z=im.width*.041;c.font=z+'px '+FONT;const w=c.measureText(t).width;if(w>im.width*.9)c.font=(z*=im.width*.9/w)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2c62a8';c.fillText(t,im.width/2,im.height*.966-z*.75);
+  const{z,out}=lines(t),px=z*im.width;c.font=px+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2c62a8';out.forEach((l,i)=>c.fillText(l,im.width/2,im.height*.966-px*(.75+1.5*(out.length-1-i))));
   return new Promise(r=>o.toBlob(r,'image/jpeg',.93))}
 async function keepPhoto(){
   const me=shown;const pic=await signed();if(!pic||shown!==me||!me.fresh)return;if(pic!==me.blob){me.blob=pic;me.url=URL.createObjectURL(pic)}
