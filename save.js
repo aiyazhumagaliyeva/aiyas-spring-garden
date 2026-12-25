@@ -17,3 +17,9 @@ function ownDB(url){
     doc:p=>({async set(d){const f={id:p.split('/')[1],...d};
       const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(f),signal:AbortSignal.timeout(25000)}),j=await r.json();if(!j.ok)throw Error(j.error||'refused');
       sent.set(f.id,{f,t:Date.now()})}})}}
+
+// photos of bouquets: kept in this browser
+const ownPhotos=(()=>{let db;
+  const open=()=>db??=new Promise((ok,no)=>{const r=indexedDB.open('spring-garden',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction('photos',mode),r=f(t.objectStore('photos'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
+  return{all:()=>run('readonly',s=>s.getAll()),put:p=>run('readwrite',s=>s.put(p)),remove:id=>run('readwrite',s=>s.delete(id))}})();

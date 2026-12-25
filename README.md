@@ -8,7 +8,7 @@ Designed and drawn in Figma by Aiya Zhumagaliyeva. Built with Claude.
 
 Open `index.html` in a browser. There is nothing to install.
 
-Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETUP.md) shows how to connect it (about 5 minutes). Until then, flowers stay only in the visitor's own browser. Photos on the wall stay until the page is closed.
+Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETUP.md) shows how to connect it (about 5 minutes). Until then, flowers stay only in the visitor's own browser. Photos on the wall are kept in the visitor's own browser.
 
 ## Files
 

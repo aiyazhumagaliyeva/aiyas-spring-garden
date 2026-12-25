@@ -200,7 +200,7 @@ stage.addEventListener('pointermove',e=>{
   if(fingers.has(e.pointerId))fingers.set(e.pointerId,e);
   if(pinch&&fingers.size===2&&!ST.on){const[a,b]=[...fingers.values()],d=hypot(a.clientX-b.clientX,a.clientY-b.clientY);zoomAt(d/pinch,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);pinch=d;return}
   if(!e.isPrimary)return;
-  if(P.tap&&hypot(e.clientX-P.tap.x,e.clientY-P.tap.y)>7){const h=P.tap.h;P.tap=null;if(h){P.f=h.f;P.j=h.j;P.gx=P.x-h.f.X[h.j];P.gy=P.y-h.f.Y[h.j];P.ga=h.f.A[min(N-1,h.j)];pick(h.f,h.j)}}
+  if(P.tap&&hypot(e.clientX-P.tap.x,e.clientY-P.tap.y)>7){const h=P.tap.h;P.tap=null;if(h){const q=lifted(h.f.X[h.j],h.f.Y[h.j]),dx=q[0]-h.f.X[h.j],dy=q[1]-h.f.Y[h.j];for(let i=0;i<=N;i++){h.f.X[i]+=dx;h.f.Y[i]+=dy}P.f=h.f;P.j=h.j;P.gx=P.x-h.f.X[h.j];P.gy=P.y-h.f.Y[h.j];P.ga=h.f.A[min(N-1,h.j)];pick(h.f,h.j)}}
   if(P.pan){look(V0.toZ,P.pan.cx-(e.clientX-P.pan.x)/kx,P.pan.cy-(e.clientY-P.pan.y)/ky);return}at(e)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
 stage.addEventListener('wheel',e=>{e.preventDefault();if(!P.f&&!ST.on)zoomAt(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-60,60)*(e.ctrlKey?.012:.004)),e.clientX,e.clientY)},{passive:false});
@@ -269,6 +269,10 @@ const COL=30,wh=new Float32Array(COL+1),wv=new Float32Array(COL+1);let drops=[],
 function glassTo(){const k=ST.k*ST.k*(3-2*ST.k),o={...C};C.x=lerp(HOME.x,DESK.x,k);C.y=lerp(HOME.y,DESK.y,k);C.s=lerp(HOME.s,DESK.s,k);
   if(o.x)for(const f of loose)if(f.st==='cup'){const q=C.s/o.s;f.ax=C.x+(f.ax-o.x)*q;f.ay=C.y+(f.ay-o.y)*q;f.s*=q;f.vx*=q;f.vy*=q}
   const rx=DESK.s*400,ry=DESK.s*105;$('pool').style.transform=`translate(${C.x-rx}px,${C.y+150*C.s-ry*.62}px) scale(${rx/500},${ry/500})`;$('pool').style.opacity=k;$('ground').style.opacity=1-k}
+// under the mouse the glass gets bigger, rises and tilts: a sign that it can be opened. HOV.k: 0 rest, 1 lifted
+const HOV={k:0,v:0,on:false,big:.15,rise:15,tilt:.13};
+function lifted(x,y){const k=HOV.k,z=1+HOV.big*k,a=HOV.tilt*k,c=cos(a)*z,s=sin(a)*z,px=C.x,py=C.y+142*C.s,dx=x-px,dy=y-py;return[px+dx*c-dy*s,py+dx*s+dy*c-HOV.rise*k]}
+function hover(on,dt){if(on&&!HOV.on&&!still)stir(cupX(34),150);HOV.on=on;if(still){HOV.k=on?1:0;return}const n=ceil(dt/.008);for(let i=0;i<n;i++)spring(HOV,'k','v',on?1:0,on?13:11,on?.55:.8,dt/n)}
 const cupX=u=>C.x+(u-70)*C.s,cupY=v=>C.y+(v-12)*C.s,surface=()=>154-142*level;
 const onGlass=(x,y)=>abs(x-C.x)<62*C.s&&y>C.y-6*C.s&&y<C.y+154*C.s;
 const overCup=(x,y)=>abs(x-C.x)<82*C.s&&y>C.y-230*C.s&&y<C.y+165*C.s;
@@ -364,6 +368,7 @@ function step(dt,px,py){
     const wind=f.st==='lie'?0:breeze*m.wind*(.16*(sin(T*1.05-f.ax*.0052+f.ay*.002)+.45*sin(T*2.1-f.ax*.009+f.ph))),shake=still?0:min(1,f.gust/900)*WIND.flutter*(sin(T*13+f.ph)+.6*sin(T*21.7+f.ph*2));
     for(let i=0;i<3;i++)spring2(f,i,(f.pu+wind+shake*(i===2?1:.35))*m.bend[i],m.speed*(1-.12*i),m.calm+min(.25,abs(f.pu)*.1),dt);
     if(f.st==='lie'){fall(f,dt);f.t+=dt;if(f.t>FADE-1)f.gone=1}
+    if(f.st==='out'){f.t+=dt;if(f.t>0){f.vy-=(1500*C.s+f.vy*1.4)*dt;f.ax+=f.vx*dt;f.ay+=f.vy*dt;f.root+=f.vx*.0016*dt;f.al=min(1,1.75-f.t*2.1)}}
     if(f.st==='cup'){f.s+=(C.s*1.62*f.z-f.s)*min(1,dt*9);stand(f,dt)}
     if(f.gone)f.al-=dt
     shape(f);
@@ -416,7 +421,8 @@ function draw(){
     flower(f)}
   while(i<small.length)sprout(small[i++]);
   }ga=1;
-  glass('glassB',1);pool(.5);inCup.forEach(flower);pool(.42,true);glass('glassF',1);drops.forEach(bead);
+  const v0=vn;glass('glassB',1);pool(.5);loose.forEach(f=>{if(f.st==='cup'||f.st==='out')flower(f)});pool(.42,true);glass('glassF',1);drops.forEach(bead);
+  if(abs(HOV.k)>.001&&!view)for(let i=v0;i<vn;i++){const q=lifted(vb[i*FL],vb[i*FL+1]);vb[i*FL]=q[0];vb[i*FL+1]=q[1]}
   held.forEach(flower);order=ST.on?inCup:order.concat(inCup,held);
   if(pre&&!ST.on)flower(pre);
   for(const b of bits){const a=min(1,(b.l-b.t)*1.6),c=cos(b.r),n=sin(b.r),flat=.45+.55*abs(cos(b.t*2.3+b.ph)),Q=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++){const X=(i-.5)*b.w*b.s*flat,Y=(j-.5)*b.h*b.s;Q.push([b.x+X*c-Y*n,b.y+X*n+Y*c,b.uv[0]+i*b.uv[2],b.uv[1]+j*b.uv[3]])}for(const k of IDX){const q=Q[k];V(q[0],q[1],q[2],q[3],a)}}
@@ -498,8 +504,11 @@ $('form').addEventListener('submit',async e=>{
 // ---------- studio: arrange the bouquet and take its photo ----------
 function studio(on){
   ST.on=on;P.f=null;P.mode='';P.pan=null;label=null;document.body.classList.toggle('studio',on);
-  const n=loose.filter(f=>f.st==='cup').length;$('tip').textContent=n?F===PHONE?'':'Drag a flower to move it. Double-click to turn it around.':'The glass is empty. Go back and pick some flowers first.';$('snap').hidden=!n;
+  table();
   if(on){look(0,MX,MY);$('name').blur()}}
+function table(){const n=loose.filter(f=>f.st==='cup').length;$('empty').hidden=!n;$('tip').textContent=n?F===PHONE?'':'Drag a flower to move it. Double-click to turn it around.':'The glass is empty. Go back and pick some flowers first.';$('snap').hidden=!n}
+// the flowers slide up out of the glass one after the other. In the garden they grow again by themselves
+$('empty').onclick=()=>{let i=0;for(const f of loose)if(f.st==='cup'){f.st='out';f.t=still?9:-.09*i++;f.vx=(f.ax-C.x+(f.X[N]-f.ax)*.6)*.7;f.vy=0;f.rv=0;f.al=still?0:1;if(f.wet)stir(f.ax,-CUP.splash*.35)}P.f=null;P.mode='';table()};
 $('leave').onclick=()=>WALL?wall(false):studio(false);
 stage.addEventListener('dblclick',e=>{if(!ST.on)return;const h=near(e.clientX,e.clientY,20);if(h){const f=h.f;f.flip*=-1;f.root*=-1;f.rg*=-1;f.tilt=-(f.tilt||0);f.q=f.q.map(v=>-v);f.cu=clamp(140-f.cu,36,104);f.set=true}});
 let grain=null,jpeg=null;
@@ -516,16 +525,17 @@ function takePhoto(){
 const saver=(async()=>{try{return await window.claude?.use?.('downloads')??null}catch{return null}})();
 // ---------- the wall: all photos ever taken ----------
 const PHOTOS=new Map(),store=(async()=>{try{return await window.claude?.use?.('assets')??null}catch{return null}})(),soon=(p,t=10000)=>Promise.race([p,new Promise(r=>setTimeout(r,t,null))]);
-const TINT=[['#ff6a5e','#c81f26'],['#ffd94a','#f39a16'],['#9fd6ff','#5f8df2'],['#c9a2fb','#8450dd'],['#a9d86c','#5f9d2a'],['#ffb3b0','#f07f85']],TAPE=['#ffe9a3','#ffc9c6','#c5e6a6','#bfe0fb','#dccbfa','#f3dfc4'];
+const TINT=[['#ff6a5e','#c81f26'],['#ffd94a','#f39a16'],['#9fd6ff','#5f8df2'],['#c9a2fb','#8450dd'],['#a9d86c','#5f9d2a'],['#ffb3b0','#f07f85']],TAPE=['#ffe27a','#ffb3ae','#b4e08c','#a6d5fb','#cfb8fa','#ffc48f'];
 let shown=null;
+const hash=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%9973;return h};
 function hang(){ // like by hand: different sizes, angles and gaps, pins or paper tape. The same photo always hangs the same way
   const box=$('hang'),all=[...PHOTOS].sort((a,b)=>b[1].at.localeCompare(a[1].at));$('bare').hidden=all.length>0;
   const w=min(W-32,1320),phone=W<760,col=phone?2:clamp(floor(w/265),2,5),cw=w/col,H1=Array(col).fill(0);box.style.width=w+'px';
   const keep=new Set();
-  all.forEach(([id,p],n)=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%9973;const q=k=>wave(h*.37+k*7.7);
+  all.forEach(([id,p],n)=>{const h=hash(id),q=k=>wave(h*.37+k*7.7);
     let c=0;for(let i=1;i<col;i++)if(H1[i]<H1[c]-24)c=i;
     const pw=cw*(phone?.86:lerp(.68,.86,q(1))),x=clamp(c*cw+(cw-pw)*q(2)+(q(3)-.5)*(phone?10:34),12,w-pw-12),y=max(0,H1[c]+(n<col?q(4)*70:(q(4)-.35)*34)),hh=pw*1.25;
-    let el=p.el;if(!el){el=p.el=document.createElement('button');el.type='button';const im=document.createElement('img'),t=document.createElement('span');im.loading='lazy';im.alt=p.names.length?'Bouquet with '+p.names.join(', '):'Bouquet';im.src=p.url;t.textContent=p.names.join(', ');el.append(im,t);
+    let el=p.el;if(!el){el=p.el=document.createElement('button');el.type='button';const im=document.createElement('img');im.loading='lazy';im.alt=p.names.length?'Bouquet with '+p.names.join(', '):'Bouquet';im.src=p.url;el.append(im);
       const add=(k,css)=>{const e=document.createElement('i');e.className=k;e.style.cssText=css;el.append(e)};const kind=q(5),tint=TINT[floor(q(6)*6)],tp=TAPE[floor(q(7)*6)];
       if(kind<.45){el.className='print pinned';el.style.setProperty('--ox',(42+q(8)*16)+'%');add('pin',`--a:${tint[0]};--b:${tint[1]}`)}
       else if(kind<.72){el.className='print taped';el.style.setProperty('--ox','50%');add('tape',`--a:${tp};left:calc(${34+q(8)*14}% - 24px);top:-12px;rotate:${(q(9)-.5)*16}deg`)}
@@ -536,53 +546,93 @@ function hang(){ // like by hand: different sizes, angles and gaps, pins or pape
 let WALL=false;
 function wall(on){if(on&&ST.on)studio(false);WALL=on;document.body.classList.toggle('wall',on);$('name').blur();if(pre)pre.goal=0;if(on){hang();$('wall').scrollTop=0}}
 // one photo in front: just taken, or picked from the wall
-function front(url,mode){$('photo').src=url;$('saved').textContent='';$('down').hidden=mode!=='wall'||!shown?.asset&&!shown?.local;$('down').textContent='Take down';$('see').hidden=mode==='wall';$('again2').textContent=mode==='wall'?'Close':'Take another';if(!$('shot').open)$('shot').showModal()}
+function front(url,mode){$('note').hidden=mode==='wall';$('note').value='';$('wrote').textContent='';$('photo').src=url;$('saved').textContent='';$('down').hidden=mode!=='wall'||!shown?.asset&&!shown?.local;$('down').textContent='Take down';$('see').hidden=mode==='wall';$('again2').textContent=mode==='wall'?'Close':'Take another';if(!$('shot').open)$('shot').showModal()}
 function view1(id){shown={id,...PHOTOS.get(id)};jpeg=null;front(shown.url,'wall')}
 $('snap').onclick=async()=>{const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
   const names=[...new Set(loose.filter(f=>f.st==='cup'&&f.name).map(f=>f.name))].slice(0,14);jpeg=await takePhoto();
-  shown={id:(crypto.randomUUID?.()||Date.now()+'').slice(0,36),url:URL.createObjectURL(jpeg),names,blob:jpeg,fresh:true};$('see').textContent='Save on wall';$('see').disabled=false;front(shown.url,'new')};
+  let pid;do pid=(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)).slice(0,36);while(wave(hash(pid)*.37+38.5)<.45); // new photos get tape
+  shown={id:pid,url:URL.createObjectURL(jpeg),names,blob:jpeg,fresh:true};$('see').textContent='Save on wall';$('see').disabled=false;front(shown.url,'new')};
 // the photo flies from the studio to its place, touches the wall, and then the pin goes in or the tapes stick down one after the other
-function paste(id,from){
+// a strip of paper tape: one end touches first, then the strip is laid down piece by piece until it is flat, and pressed
+async function stick(k,photo){
+  const n=11,w=k.offsetWidth/n,h=k.offsetHeight,roll=document.createElement('i');roll.className='roll';roll.style.cssText=k.style.cssText+';opacity:1;height:'+h+'px;width:'+k.offsetWidth+'px';
+  let into=roll;const jobs=[],TIME=1050,ease='cubic-bezier(.45,0,.2,1)',tone=v=>`color-mix(in srgb,var(--a) ${v}%,#fff)`;
+  // a chain of small pieces, each one hinged to the piece before it, so the strip bends like paper
+  for(let i=0;i<n;i++){const c=document.createElement('b'),u=document.createElement('u');c.style.cssText=`width:${w}px;left:${i?w:0}px`;u.style.cssText=`background-position:${-i*w}px 0;background-color:${tone(86)}`;if(!i)u.className='a';if(i===n-1)u.className='z';c.append(u);into.append(c);into=c;
+    if(!i)continue;const o={duration:TIME*.45,delay:140+(i-1)/(n+2)*TIME,easing:ease,fill:'both'};
+    jobs.push(c.animate([{transform:`rotateY(${i<3?-20:-12}deg)`},{transform:'rotateY(0deg)'}],o),u.animate([{backgroundColor:tone(86-i*3.5)},{backgroundColor:tone(86)}],o))}
+  const under=document.createElement('s');roll.prepend(under);jobs.push(under.animate([{opacity:.6,transform:'translate(4px,9px) scaleX(.62)'},{opacity:0,transform:'none'}],{duration:TIME,delay:140,easing:ease,fill:'both'}));
+  photo.append(roll);
+  jobs.push(roll.animate([{opacity:0,translate:'0 -46px'},{opacity:1,offset:.5},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.3,0,.3,1)'}));
+  photo.animate([{scale:1},{scale:.986,offset:.6},{scale:1}],{duration:420,delay:TIME*.62,easing:'ease-in-out'}); // the press
+  await Promise.all(jobs.map(j=>j.finished));k.style.opacity='';roll.remove()}
+async function paste(id,from){
+  hang();const el=PHOTOS.get(id).el,im=el.querySelector('img');im.loading='eager';
+  await soon(im.decode().catch(()=>{}),500); // the picture is ready before anything moves, so no frame is lost
+  if(!$('shot').open)return; // closed meanwhile: it simply hangs on the wall
   document.body.classList.add('paste');$('shot').close();wall(true);
-  const el=PHOTOS.get(id).el,box=$('hang').getBoundingClientRect(),end=()=>{document.body.classList.remove('paste')};
+  const box=$('hang').getBoundingClientRect(),end=()=>{document.body.classList.remove('paste')},wait=t=>new Promise(r=>setTimeout(r,t));
   if(still||!el.animate){end();return}
-  for(const p of document.querySelectorAll('.print'))if(p!==el)p.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'});
+  // the studio melts into the wall, and the other photos come up behind
+  const soft={duration:700,easing:'ease-in-out',fill:'backwards'};
+  $('wall').animate([{backgroundColor:'#fff0'},{backgroundColor:'#fff'}],soft);for(const side of['::before','::after'])$('wall').animate([{opacity:0},{}],{...soft,pseudoElement:side});$('make').animate([{opacity:0},{opacity:1}],{...soft,delay:250});
+  for(const p of document.querySelectorAll('.print'))if(p!==el)p.animate([{opacity:0},{opacity:1}],{...soft,delay:120});
   // the photo hangs from its pin, but it flies around its own middle: work out where that middle ends up
   const w=el.offsetWidth,h=el.offsetHeight,x=box.left+el.offsetLeft,y=box.top+el.offsetTop,deg=parseFloat(el.style.getPropertyValue('--r')),a=deg*PI/180,px=w*parseFloat(el.style.getPropertyValue('--ox'))/100,vx=w/2-px,vy=h/2-6,
     ex=vx*cos(a)-vy*sin(a)-vx,ey=vx*sin(a)+vy*cos(a)-vy,sx=from.left+from.width/2-(x+w/2),sy=from.top+from.height/2-(y+h/2),z=from.width/w,t=(u,v)=>`${u}px ${v}px`;
   const hold=[...el.querySelectorAll('.pin,.tape')];for(const k of hold)k.style.opacity=0;
-  el.style.transformOrigin='50% 50%';el.style.zIndex=20;
-  const far='0 1px 2px #1d3a5226,0 44px 60px -18px #1d3a5259',flat='0 1px 2px #1d3a5226,0 9px 18px -6px #1d3a5240';
-  el.animate([{translate:t(sx,sy),scale:z,rotate:'0deg',boxShadow:far,easing:'cubic-bezier(.45,.05,.3,1)'},
-    {translate:t(ex+(sx-ex)*.06,ey+(sy-ey)*.06-14),scale:1.13,rotate:deg*1.7+'deg',boxShadow:far,offset:.68,easing:'cubic-bezier(.5,0,.8,.5)'},
-    {translate:t(ex,ey),scale:.985,rotate:deg+'deg',boxShadow:flat,offset:.9,easing:'ease-out'},{translate:t(ex,ey),scale:1,rotate:deg+'deg',boxShadow:flat}],{duration:950}).finished.then(async()=>{
-    el.style.transformOrigin='';el.style.zIndex=6;
-    for(const k of hold){k.style.opacity='';
-      if(k.className==='pin'){ // pushed in: comes from the front, goes in deep, and the photo swings on it
-        await k.animate([{opacity:0,translate:'34px -64px',scale:2.1,easing:'cubic-bezier(.5,0,.9,.6)'},{opacity:1,offset:.35},{translate:'0 0',scale:.78,offset:.8,easing:'ease-out'},{translate:'0 0',scale:1}],{duration:360}).finished;
-        el.animate([{transform:'none'},{transform:'rotate(4.5deg)',offset:.16},{transform:'rotate(-3deg)',offset:.38},{transform:'rotate(1.7deg)',offset:.6},{transform:'rotate(-.7deg)',offset:.8},{transform:'none'}],{duration:1500,easing:'ease-out'})
-      }else{ // pulled across, then pressed flat
-        k.style.transformOrigin='0 50%';
-        await k.animate([{opacity:.2,transform:'translateY(-16px) scaleX(.06) rotate(-9deg)',easing:'cubic-bezier(.3,.1,.3,1)'},{opacity:1,transform:'translateY(-7px) scaleX(1.05) rotate(-3deg)',offset:.68,easing:'ease-in'},{transform:'none'}],{duration:330}).finished;
-        k.style.transformOrigin='';el.animate([{scale:1},{scale:.982},{scale:1}],{duration:170})}}
-    el.style.zIndex='';end()}).catch(end)}
+  const shade=document.createElement('i');shade.className='lift';el.prepend(shade);
+  el.style.transformOrigin='50% 50%';el.style.zIndex=20;el.style.willChange='translate,scale,rotate';
+  // one long movement: slow start, glide, and it comes to rest without a stop. The arc and the turn run on top of it
+  const FLY=1250,glide={duration:FLY,easing:'cubic-bezier(.55,0,.1,1)',fill:'both'},run=[el.animate([{translate:t(sx,sy)},{translate:t(ex,ey)}],glide),el.animate([{scale:z},{scale:1}],glide),
+    el.animate([{rotate:'0deg'},{rotate:deg+'deg'}],{...glide,easing:'cubic-bezier(.45,0,.15,1)'}),
+    el.animate([{transform:'translateY(0)',easing:'cubic-bezier(.4,0,.6,1)'},{transform:'translateY(-26px)',offset:.42,easing:'cubic-bezier(.4,0,.3,1)'},{transform:'translateY(0)'}],{duration:FLY})];
+  shade.animate([{opacity:1},{opacity:0}],{...glide,easing:'cubic-bezier(.6,0,.3,1)'});
+  const damp=(A,turns,fade,n=48)=>Array.from({length:n+1},(_,i)=>{const u=i/n;return{transform:`rotate(${(A*Math.exp(-fade*u)*sin(u*turns*2*PI)*(1-u)).toFixed(3)}deg)`}});
+  try{
+    await wait(FLY-260); // the last part of the glide is almost still: the hand is already there
+    const pin=hold.find(k=>k.className==='pin');let last=null;
+    if(pin){pin.style.opacity='';last=pin.animate([{opacity:0,translate:'16px -34px',scale:1.7},{opacity:1,offset:.45},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)'}).finished}
+    else{await wait(200);for(const k of hold){last=stick(k,el);await wait(700)}}
+    await Promise.all([last,...run.map(r=>r.finished)]);
+    for(const r of run)r.cancel();el.style.transformOrigin='';el.style.willChange='';el.style.zIndex=6;
+    for(const k of hold)k.style.transformOrigin='';
+    if(pin)await el.animate(damp(4.2,2.6,2.2),{duration:2100}).finished;
+  }catch{}
+  for(const r of run)r.cancel();for(const k of hold)k.style.opacity='';shade.remove();el.style.transformOrigin='';el.style.willChange='';el.style.zIndex='';end()}
+// the note: written by hand along the bottom of the picture, and part of the picture from then on
+const FONT="'Beth Ellen','Caveat',cursive",tidy=s=>String(s).replace(/\s+/g,' ').trim().slice(0,32);
+$('note').addEventListener('input',()=>{const t=tidy($('note').value),ok=!t||checkName(t)==='ok',w=$('photo').clientWidth;$('saved').textContent='';$('wrote').textContent=ok?t:'';$('wrote').style.fontSize=w*.041+'px';
+  if($('wrote').scrollWidth>w*.92)$('wrote').style.fontSize=w*.041*w*.9/$('wrote').scrollWidth+'px'});
+$('note').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('note').blur()}});
+async function signed(){ // the picture with its note, or null if the note is not allowed
+  const raw=shown.blob,t=shown.fresh?tidy($('note').value):'';if(!t)return raw;
+  const v=checkName(t);if(v!=='ok'){$('note').value='';$('wrote').textContent='';if(v==='self-harm')$('care').showModal();else $('saved').textContent=v==='personal-info'?'Only a name, please. No email, phone or link.':'This note can’t go on a photo. Please write something kind.';return null}
+  try{await soon(document.fonts.load("64px "+FONT,t),3000)}catch{}
+  const im=await createImageBitmap(raw),o=document.createElement('canvas');o.width=im.width;o.height=im.height;const c=o.getContext('2d');c.drawImage(im,0,0);
+  let z=im.width*.041;c.font=z+'px '+FONT;const w=c.measureText(t).width;if(w>im.width*.9)c.font=(z*=im.width*.9/w)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2c62a8';c.fillText(t,im.width/2,im.height*.966-z*.75);
+  return new Promise(r=>o.toBlob(r,'image/jpeg',.93))}
 async function keepPhoto(){
-  const me=shown,{id,url,names,blob}=me,at=new Date().toISOString(),note=t=>{$('wallsay').textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>$('wallsay').textContent='',6000)};me.fresh=false;me.local=true;
+  const me=shown;const pic=await signed();if(!pic||shown!==me||!me.fresh)return;if(pic!==me.blob){me.blob=pic;me.url=URL.createObjectURL(pic)}
+  const{id,url,names,blob}=me,at=new Date().toISOString(),note=t=>{$('wallsay').textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>$('wallsay').textContent='',6000)};me.fresh=false;me.local=true;
   PHOTOS.set(id,{url,names,at,local:true});paste(id,$('photo').getBoundingClientRect());
+  if(!window.claude){try{await ownPhotos.put({id,names,at,blob});note('Saved in this browser.')}catch{note('Your browser did not keep it. Save it as a JPEG instead.')}return}
   const[a,d]=await Promise.all([soon(store),soon(ready)]);
-  if(!a||!d){note('On the wall until you close the page.'+(window.claude?' Only editors can keep photos.':F===PHONE?'':' Save it as a JPEG to keep it.'));return}
+  if(!a||!d){note('On the wall until you close the page. Only editors can keep photos.');return}
   try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}note('Saved on the wall.')}catch{note('Could not be kept on the wall. You can still save it as a JPEG.')}}
 ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
   for(const x of s.docs){const v=x.data()||{};seen.add(x.id);if(!/^[\w-]{8,64}$/.test(v.asset||'')||PHOTOS.get(x.id)?.asset)continue;const had=PHOTOS.get(x.id);PHOTOS.set(x.id,{...had,url:had?.url||'/_blob/'+v.asset,asset:v.asset,local:false,at:String(v.at||''),names:(Array.isArray(v.names)?v.names:[]).map(n=>clean(n)).filter(n=>n&&checkName(n)==='ok').slice(0,14)})}
   if(!s.metadata?.fromCache)for(const[id,p]of PHOTOS)if(!seen.has(id)&&!p.local)PHOTOS.delete(id);if(WALL)hang()},()=>{}));
+if(!window.claude&&typeof ownPhotos==='object')ownPhotos.all().then(l=>{for(const p of l)if(p.blob&&!PHOTOS.has(p.id))PHOTOS.set(p.id,{url:URL.createObjectURL(p.blob),names:p.names||[],at:String(p.at||''),local:true});if(WALL)hang()}).catch(()=>{});
 $('down').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Take down for good?'){b.textContent='Take down for good?';return}
-  const id=shown.id,p=PHOTOS.get(id);try{if(p?.asset){const d=await soon(ready);if(!d)throw 0;await d.doc('photos/'+id).delete();const a=await soon(store);a?.delete(p.asset).catch(()=>{})}PHOTOS.delete(id);$('shot').close();hang()}catch{$('saved').textContent='You can’t take this photo down.'}};
+  const id=shown.id,p=PHOTOS.get(id);try{if(p?.asset){const d=await soon(ready);if(!d)throw 0;await d.doc('photos/'+id).delete();const a=await soon(store);a?.delete(p.asset).catch(()=>{})}else if(!window.claude)await ownPhotos.remove(id);PHOTOS.delete(id);$('shot').close();hang()}catch{$('saved').textContent='You can’t take this photo down.'}};
 $('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);$('make').onclick=()=>{wall(false);studio(true)};
 $('again2').onclick=()=>$('shot').close();
 $('save').onclick=async()=>{const d=await soon(saver,8000),say2=t=>$('saved').textContent=t;
-  if(!d&&!window.claude){const a=document.createElement('a');a.href=shown.url;a.download='spring-garden-bouquet.jpg';a.click();say2('Saved.');return}
+  let pic=null;if(shown.fresh){pic=await signed();if(!pic)return}
+  if(!d&&!window.claude){const a=document.createElement('a');a.href=pic?URL.createObjectURL(pic):shown.url;a.download='spring-garden-bouquet.jpg';a.click();say2('Saved.');return}
   if(!d){say2('Right-click the photo and choose “Save image as…”.');return}
-  try{jpeg??=await(await fetch(shown.url)).blob();await d.save({filename:'spring-garden-bouquet.jpg',data:jpeg});say2('Saved.')}catch{say2('Not saved. You can also right-click the photo to save it.')}};
+  try{jpeg=pic||jpeg||await(await fetch(shown.url)).blob();await d.save({filename:'spring-garden-bouquet.jpg',data:jpeg});say2('Saved.')}catch{say2('Not saved. You can also right-click the photo to save it.')}};
 // the title grows the whole garden again
 $('home').onclick=()=>{if(WALL){wall(false);return}if(ST.on){studio(false);return}loose=[];P.f=null;P.mode='';label=null;say('');look(0,MX,MY);plants=plants.map((f,i)=>{const n=plant(f.sp,f.fx,f.fy,f.flip,{id:f.id,name:f.name,fresh:f.fresh,raw:f.raw,tilt:f.tilt,wait:still?0:.1+wave(i+7)*1.6});if(f.id)NAMES.set(f.id,n);return n});sprouts.forEach((s,i)=>{s.g=0;s.wait=still?0:.1+wave(i+40)*1.4})};
 $('about').onclick=()=>$('info').showModal();for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('.shut'))d.close()};
@@ -597,7 +647,7 @@ function tick(now){
   blow(dt);
   for(let i=1;i<=n;i++)step(dt/n,P.lx+tx*i/n,P.ly+ty*i/n);P.lx=P.x;P.ly=P.y;
   const go=ST.on?1:0;if(ST.k!==go){ST.k=still?go:clamp(ST.k+(go?1:-1)*dt/.75,0,1);glassTo()}
-  drift(dt);glide(dt);draw();const over=P.on&&!P.pan?near(P.x,P.y,16):null;stage.className=P.f?'has':P.pan?'pan':!ST.on&&P.on&&onGlass(P.x,P.y)?'cup':'';tag(over);
+  drift(dt);glide(dt);draw();const over=P.on&&!P.pan?near(P.x,P.y,16):null;hover(!ST.on&&P.on&&!P.f&&!P.pan&&(onGlass(P.x,P.y)||over?.f.st==='cup'),dt);stage.className=P.f?'has':P.pan?'pan':HOV.on?'cup':'';tag(over);
 }
 const loop=t=>{tick(t);requestAnimationFrame(loop)};
 const im=new Image();im.onload=()=>{

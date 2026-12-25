@@ -31,6 +31,16 @@ function forms(name){
   for(const s of[...out]){out.add(s.replace(/(.)\1{2,}/gu,'$1'));out.add(s.replace(/(.)\1{2,}/gu,'$1$1'))}
   return[...out].map(s=>s.replace(/[^\p{L}\p{N}&]+/gu,' ').trim());
 }
+// Negative words: violence, insults, threats, cruelty. Only whole words count, so names like Khatera or Skillman still grow.
+// Add or remove words freely. A star at the end also takes the longer forms: kill* = kills, killer, killing.
+const NEGATIVE=`hate hates hated hater haters hating hateful hatred kill kills killed killer killers killing murder* rape rapes raped raper raping rapist* molest* abuse abused abuser abusive abusing assault* attack* torture* strangle* choke stab stabbed stabbing shoot shooter shooting shot gun guns bomb bombs bomber bombing bombed explode terror* massacre* genocide* slaughter* lynch* behead* execute* hanged hanging poison* drown* burn bleed blood bloody gore corpse coffin grave dead death deaths die dies died dying suicide* destroy* violence violent weapon* knife war wars nazi* nazism fascist* racist* racism sexist* slave slaves slavery kidnap* hostage*
+stupid* idiot* idiotic dumb dumbass moronic imbecile* fool foolish loser losers lame pathetic worthless useless ugly fat fatso fatty disgusting gross trash garbage filth filthy scum scumbag vermin parasite* pig pigs swine rat rats cockroach* monkey* ape apes freak freaks creep creepy creeps weirdo* psycho* crazy insane lunatic* coward* liar liars cheater* traitor* thief thieves bully bullies bullied bullying jerk jerks brat douche* evil satan satanic devil demon demons cursed curse damn damned dammit goddamn hell crap crappy piss pissed sucks suck sucker shut shutup screw screwed bastard* despise* loathe* detest* disgust* nasty horrible horrid terrible awful worst inferior subhuman victim* suffer* misery miserable hopeless depressed depressing despair cruel cruelty enemy enemies revenge rot rotten vomit puke threat* threaten* harm harmful hurt hurts hurting pain painful cancer plague
+ненавижу ненависть ненавидеть ненавидит ненавистный убить убью убей убил убила убийца убийство убивать убиваю умри умрите умирай сдохни сдохните сдох сдохла смерть мертвый мертвая мертвец труп насилие насиловать насильник изнасиловать изнасиловал изнасилование тупой тупая тупица тупые дурак дура дураки дурочка идиот идиотка идиоты дебил дебилы дебилка кретин кретинка придурок придурки лох лохушка лузер неудачник неудачница урод уродина уроды уродливый уродка страшила жирный жирная жирдяй мразь тварь твари сволочь гад гадина подонок ублюдок мерзавец мерзкий мерзость отвратительный ничтожество скотина скот свинья свиньи козел козлы баран крыса обезьяна чурка псих психопат больной ведьма дьявол сатана черт проклятый проклятие заткнись террорист террор бомба взорву зарежу застрелю задушу избить война нацист фашист расист враг предатель лжец вор мусор отстой жопа задница говно дерьмо
+өлтір өлтірем өлтіремін өлтіру өлтірді өлім өлсін жеккөремін жексұрын ақымақ есек топас шошқа доңыз қарғыс зорлау нашар сұмырай оңбаған мақау жауыз`.split(/\s+/);
+const LINES=['no love','no life','go away','shut up','drop dead','get lost','go to hell','nobody likes','no one likes','nobody loves','no one loves','hate you','kill you','hang yourself','die soon','screw you','пошел ты','пошла ты','иди к черту','жек көремін','иттің баласы'];
+const JOINED=['ihate','hateyou','killyou','killher','killhim','killthem','ikill','murderer','rapeyou','rapeher','ненавижу','убьютебя'];
+const norm=w=>w.replace(/ё/g,'е'),NEG=new Set(NEGATIVE.filter(w=>!w.endsWith('*')).map(norm)),NEG_START=NEGATIVE.filter(w=>w.endsWith('*')).map(w=>norm(w.slice(0,-1)));
+const negative=(parts,joined,spelled,f)=>parts.some(p=>NEG.has(p)||NEG_START.some(s=>p.startsWith(s)))||(spelled&&(NEG.has(joined)||NEG_START.some(s=>joined.startsWith(s))))||LINES.some(l=>(' '+f+' ').includes(' '+l+' '))||JOINED.some(j=>joined.includes(j));
 const words=new Set(WHOLE.map(w=>w.replace(/ё/g,'е'))),phrases=[...words].filter(w=>w.includes(' '));
 
 // "ok", "self-harm", "personal-info" or "hold"
@@ -42,6 +52,7 @@ function checkName(name){
   for(const f of forms(name)){
     const parts=f.split(' '),joined=parts.join(''),spelled=parts.length>2&&parts.every(p=>[...p].length<=2);
     if([...BLOCK].some(w=>parts.includes(w)))return'hold';
+    if(negative(parts,joined,spelled,f))return'hold';
     if(parts.some(p=>words.has(p))||(spelled&&words.has(joined)))return'hold';
     if(phrases.some(p=>(' '+f+' ').includes(' '+p+' ')))return'hold';
     if(INSIDE.some(w=>joined.includes(w.replace(/ё/g,'е'))))return'hold';
