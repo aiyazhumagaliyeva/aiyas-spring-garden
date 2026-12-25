@@ -8,7 +8,7 @@ Designed and drawn in Figma by Aiya Zhumagaliyeva. Built with Claude.
 
 Open `index.html` in a browser. There is nothing to install.
 
-Saving flowers and photos for the next visit uses Claude's artifact storage. Outside Claude the garden works, but new flowers and the photo wall are gone when you close the page.
+Flowers are saved in a Google Sheet, so every visitor sees them. [SETUP.md](SETUP.md) shows how to connect it (about 5 minutes). Until then, flowers stay only in the visitor's own browser. Photos on the wall stay until the page is closed.
 
 ## Files
 
@@ -18,6 +18,9 @@ Saving flowers and photos for the next visit uses Claude's artifact storage. Out
 | `garden.js` | Flowers, wind, glass, studio, photo wall. Settings are at the top |
 | `name-flower.js` | Turns a name into a flower |
 | `safety.js` | Blocks hate, abuse and personal information in names |
+| `config.js` | The address of your Google Sheet script |
+| `save.js` | Saves and loads the flowers |
+| `server/Code.gs` | The script that runs in the Google Sheet |
 | `art.js` | The drawings, packed into one picture. Made by `tools/bake.py` |
 | `drawings/` | The original vector drawings from Figma |
 

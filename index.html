@@ -44,7 +44,7 @@ dialog a{color:var(--green)}
 @media(min-width:760px) and (min-height:720px){dialog{translate:0 -5.9dvh}}
 .shut{position:absolute;right:20px;top:20px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:#2f4f12;transition:opacity .15s}
 .shut::after{content:"";position:absolute;inset:-4px}.shut:hover{opacity:.5}
-@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}form{bottom:28px}}
+@media(max-width:759px){header{left:0;right:0}#home{font-size:19px;padding:0 6px 0 12px}#about,#wallgo{font-size:15px;padding:0 8px}form{bottom:28px}#say:not(:empty){left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:5px 12px;border-radius:14px;background:#fff;text-align:center;z-index:2}}
 @media(max-width:600px){dialog{border-radius:28px;padding:48px 22px 30px}.shut{right:14px;top:14px}dialog h2,dialog p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* studio */
@@ -110,7 +110,7 @@ header{z-index:2}
 </svg></button></form>
 <section id="studio" aria-label="Studio"><div id="desk"><p id="tip"></p><button class="pill" id="snap" type="button">Take a photo</button></div></section>
 <button id="leave" type="button" aria-label="Back to the garden" title="Back to the garden"><svg aria-hidden="true" viewBox="0 0 58 58" fill="none"><path d="M14.9088 28.6961C15.0166 28.7066 19.5648 28.528 28.0464 28.7428C32.7366 28.8616 37.5115 28.6109 41.0813 28.3834C44.651 28.1558 45.2216 28.7146 45.8191 28.5908M32.2173 41.2241C37.9829 37.1997 37.5333 37.5727 42.0297 33.8422C44.964 31.4076 46.5688 29.6266 45.8191 28.5908C45.0693 27.555 43.5869 26.0368 40.6246 23.5255C37.6623 21.0142 33.2719 17.7055 31.4197 16.0306" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/></svg></button>
-<section id="wall" aria-label="Photo wall"><p id="bare">No photos yet. Pick some flowers, drop them into the glass, click the glass, take a photo and save it on the wall.</p><div id="hang"></div><p id="wallsay" role="status"></p><button class="pill" id="make" type="button">Arrange a bouquet</button></section>
+<section id="wall" aria-label="Photo wall"><p id="bare">No photos yet. Pick some flowers, drop them into the glass, open the glass, take a photo and save it on the wall.</p><div id="hang"></div><p id="wallsay" role="status"></p><button class="pill" id="make" type="button">Arrange a bouquet</button></section>
 <div id="flash"></div>
 <dialog id="shot" tabindex="-1" autofocus aria-label="Your photo"><img id="photo" alt="Your bouquet"><div><button class="pill" id="save" type="button">Save as JPEG</button><button class="pill quiet" id="down" type="button">Take down</button><button class="pill quiet" id="again2" type="button">Take another</button><button class="pill quiet" id="see" type="button">Save on wall</button></div><p id="saved" role="status"></p></dialog>
 <dialog id="info" tabindex="-1" autofocus><button class="shut" type="button" aria-label="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><h2>About Aiya’s Spring Garden</h2>
@@ -125,5 +125,7 @@ header{z-index:2}
 <script src="art.js"></script>
 <script src="safety.js"></script>
 <script src="name-flower.js"></script>
+<script src="config.js"></script>
+<script src="save.js"></script>
 <script src="garden.js"></script>
 </body></html>

@@ -117,9 +117,10 @@ const fit=()=>1/V0.toSize,C={x:0,y:0,s:1},HOME={x:0,y:0,s:1},DESK={x:0,y:0,s:1},
 function layout(){
   W=innerWidth;H=innerHeight;const d=min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;gl.viewport(0,0,cv.width,cv.height);
   const was=F;F=W<760?PHONE:WIDE;MX=F.mx;MY=F.my;
-  if(F===PHONE){const c=min(W/402,H/760);B.S=c*F.u;B.kx=B.ky=c;B.cx=W/2;B.cy=(H-874*c)*.5+MY*c}
+  if(F===PHONE){const c=min(W/402,H/760);B.S=c*F.u;B.kx=B.ky=c;B.cx=W/2;B.cy=(H-874*c)*.5+(MY-34)*c}
   else{B.S=min(W/FW,H/FH);B.kx=min(W/FW,B.S*1.3);B.ky=B.S;B.cx=W/2;B.cy=(H-FH*B.S)*.6+MY*B.S}
   const c=HOME.s=clamp(B.S*.7,.42,.9);HOME.x=W-120*B.S-70*c;HOME.y=H-22-160*c;
+  if(F===PHONE){HOME.s=clamp(B.S*.86,.5,.78);HOME.x=W/2;HOME.y=H-80-156*HOME.s}
   DESK.s=clamp(min((H-225)/385,W/520),.6,2.4);DESK.x=W/2;DESK.y=H-172-160*DESK.s;glassTo();
   for(const f of loose)if(f.st==='cup')f.jump=1;
   if(was!==F)replant();
@@ -269,8 +270,8 @@ function glassTo(){const k=ST.k*ST.k*(3-2*ST.k),o={...C};C.x=lerp(HOME.x,DESK.x,
   if(o.x)for(const f of loose)if(f.st==='cup'){const q=C.s/o.s;f.ax=C.x+(f.ax-o.x)*q;f.ay=C.y+(f.ay-o.y)*q;f.s*=q;f.vx*=q;f.vy*=q}
   const rx=DESK.s*400,ry=DESK.s*105;$('pool').style.transform=`translate(${C.x-rx}px,${C.y+150*C.s-ry*.62}px) scale(${rx/500},${ry/500})`;$('pool').style.opacity=k;$('ground').style.opacity=1-k}
 const cupX=u=>C.x+(u-70)*C.s,cupY=v=>C.y+(v-12)*C.s,surface=()=>154-142*level;
-const onGlass=(x,y)=>F!==PHONE&&abs(x-C.x)<62*C.s&&y>C.y-6*C.s&&y<C.y+154*C.s;
-const overCup=(x,y)=>F!==PHONE&&abs(x-C.x)<82*C.s&&y>C.y-230*C.s&&y<C.y+165*C.s;
+const onGlass=(x,y)=>abs(x-C.x)<62*C.s&&y>C.y-6*C.s&&y<C.y+154*C.s;
+const overCup=(x,y)=>abs(x-C.x)<82*C.s&&y>C.y-230*C.s&&y<C.y+165*C.s;
 function stir(x,power){const c=clamp((x-cupX(14))/(112*C.s),0,1)*COL;for(let i=0;i<=COL;i++)wv[i]+=power*Math.exp(-((i-c)**2)/7)}
 function water(dt){
   const m=ceil(dt/.006),h=dt/m;
@@ -346,7 +347,7 @@ function step(dt,px,py){
   T+=dt;water(dt);const breeze=still?0:1;
   for(const f of[...plants,...loose,...(pre?[pre]:[])]){
     const m=f.mv;
-    if(f===pre){const b=$('form').getBoundingClientRect();f.ax=b.left+b.width/2;f.ay=b.top-8;f.s=clamp(B.S,.5,1)*.8*f.z;if(!f.goal){f.al-=dt*4;if(f.al<=0){pre=null;continue}}}
+    if(f===pre){const b=$('form').getBoundingClientRect();f.ax=F===PHONE?W*.2:b.left+b.width/2;f.ay=b.top-8;f.s=clamp(B.S,.5,1)*.8*f.z;if(!f.goal){f.al-=dt*4;if(f.al<=0){pre=null;continue}}}
     if(f.wait>0)f.wait-=dt;else{spring(f,'g','gv',1,GROW,1,dt);if(still)f.g=1}
     let want=0;
     if(P.f===f&&P.mode==='style')restyle(f,px,py);
@@ -415,7 +416,7 @@ function draw(){
     flower(f)}
   while(i<small.length)sprout(small[i++]);
   }ga=1;
-  if(F!==PHONE){glass('glassB',1);pool(.5);inCup.forEach(flower);pool(.42,true);glass('glassF',1);drops.forEach(bead)} // the glass is desktop only
+  glass('glassB',1);pool(.5);inCup.forEach(flower);pool(.42,true);glass('glassF',1);drops.forEach(bead);
   held.forEach(flower);order=ST.on?inCup:order.concat(inCup,held);
   if(pre&&!ST.on)flower(pre);
   for(const b of bits){const a=min(1,(b.l-b.t)*1.6),c=cos(b.r),n=sin(b.r),flat=.45+.55*abs(cos(b.t*2.3+b.ph)),Q=[];for(let j=0;j<2;j++)for(let i=0;i<2;i++){const X=(i-.5)*b.w*b.s*flat,Y=(j-.5)*b.h*b.s;Q.push([b.x+X*c-Y*n,b.y+X*n+Y*c,b.uv[0]+i*b.uv[2],b.uv[1]+j*b.uv[3]])}for(const k of IDX){const q=Q[k];V(q[0],q[1],q[2],q[3],a)}}
@@ -424,7 +425,7 @@ function draw(){
 
 let label=null;
 function tag(over){
-  const cup=!ST.on&&!P.f&&P.on&&onGlass(P.x,P.y);if(cup){const t=$('tag');t.textContent='Open studio';t.style.transform=`translate(${C.x-t.offsetWidth/2}px,${C.y+158*C.s}px)`;t.style.opacity=1;return}
+  const cup=F!==PHONE&&!ST.on&&!P.f&&P.on&&onGlass(P.x,P.y);if(cup){const t=$('tag');t.textContent='Open studio';t.style.transform=`translate(${C.x-t.offsetWidth/2}px,${C.y+158*C.s}px)`;t.style.opacity=1;return}
   const f=(P.f?.name&&P.f)||(over?.f.name&&over.f)||(label&&label.until>T&&label.f)||null,t=$('tag');
   if(f){if(t.textContent!==f.name)t.textContent=f.name;const w=t.offsetWidth,y=f.st==='field'?f.ay+6:f.st==='cup'?(ST.on?cupY(168):cupY(158)):max(...f.Y)+10;t.style.transform=`translate(${clamp(f.ax-w/2,8,W-w-8)}px,${y}px)`}
   t.style.opacity=f?1:0}
@@ -476,6 +477,7 @@ function grow(id,name,x,y,wait){
   grass(p.k);
   const f=plant(sp,x,y,r.flip,{id,name,wait,raw,tilt:(wave(r.seed+3)-.5)*(r.form==='bells'?.22:.42)});NAMES.set(id,f);plants.push(f);closest();look(V0.user?V0.toZ:0,V0.toX,V0.toY);return f}
 let db;const ready=(async()=>{try{db=await window.claude?.use?.('db')??null}catch{db=null}
+  const away=!window.claude&&typeof ownDB==='function';if(away)db=ownDB(typeof SERVER_URL==='string'?SERVER_URL.trim():'');if(away)await new Promise(r=>{const w=()=>F?r():setTimeout(w,50);w()});
   if(db)db.collection('flowers').onSnapshot(s=>{const seen=new Set();let i=0;
     for(const d of[...s.docs].sort((a,b)=>String(a.data()?.at||'').localeCompare(String(b.data()?.at||'')))){const v=d.data()||{},n=clean(v.name||'');seen.add(d.id);if(/\p{L}/u.test(n)&&checkName(String(v.name))==='ok')grow(d.id,n,v.x,v.y,still?0:.3+min(3,i++*.12))}
     if(!s.metadata?.fromCache)for(const[id,f]of NAMES)if(!seen.has(id)&&!f.fresh){NAMES.delete(id);const j=plants.findIndex(p=>p.id===id);if(j>=0)plants.splice(j,1)}
@@ -490,13 +492,13 @@ $('form').addEventListener('submit',async e=>{
   say('');
   const store=await Promise.race([ready,new Promise(r=>setTimeout(r,10000,null))]);
   if(!store){say('Not saved. Open the garden signed in to Claude to keep your flower.');return}
-  try{await store.doc('flowers/'+id).set({name,...(F===WIDE?{x,y}:{}),at:new Date().toISOString()});f.fresh=false}
-  catch(err){say('Not saved. You may only have permission to view.')}
+  try{await store.doc('flowers/'+id).set({name,...(F===WIDE?{x,y}:{}),at:new Date().toISOString()});f.fresh=false;if(store.mine&&F!==PHONE)say('Saved in this browser only.')}
+  catch(err){say(window.claude?'Not saved. You may only have permission to view.':'Not saved. Please try again later.')}
 });
 // ---------- studio: arrange the bouquet and take its photo ----------
 function studio(on){
-  if(on&&F===PHONE)return;ST.on=on;P.f=null;P.mode='';P.pan=null;label=null;document.body.classList.toggle('studio',on);
-  const n=loose.filter(f=>f.st==='cup').length;$('tip').textContent=n?'Drag a flower to move it. Double-click to turn it around.':'The glass is empty. Go back and pick some flowers first.';$('snap').hidden=!n;
+  ST.on=on;P.f=null;P.mode='';P.pan=null;label=null;document.body.classList.toggle('studio',on);
+  const n=loose.filter(f=>f.st==='cup').length;$('tip').textContent=n?F===PHONE?'':'Drag a flower to move it. Double-click to turn it around.':'The glass is empty. Go back and pick some flowers first.';$('snap').hidden=!n;
   if(on){look(0,MX,MY);$('name').blur()}}
 $('leave').onclick=()=>WALL?wall(false):studio(false);
 stage.addEventListener('dblclick',e=>{if(!ST.on)return;const h=near(e.clientX,e.clientY,20);if(h){const f=h.f;f.flip*=-1;f.root*=-1;f.rg*=-1;f.tilt=-(f.tilt||0);f.q=f.q.map(v=>-v);f.cu=clamp(140-f.cu,36,104);f.set=true}});
@@ -517,7 +519,7 @@ const PHOTOS=new Map(),store=(async()=>{try{return await window.claude?.use?.('a
 const TINT=[['#ff6a5e','#c81f26'],['#ffd94a','#f39a16'],['#9fd6ff','#5f8df2'],['#c9a2fb','#8450dd'],['#a9d86c','#5f9d2a'],['#ffb3b0','#f07f85']],TAPE=['#ffe9a3','#ffc9c6','#c5e6a6','#bfe0fb','#dccbfa','#f3dfc4'];
 let shown=null;
 function hang(){ // like by hand: different sizes, angles and gaps, pins or paper tape. The same photo always hangs the same way
-  const box=$('hang'),all=[...PHOTOS].sort((a,b)=>b[1].at.localeCompare(a[1].at));$('bare').hidden=all.length>0;$('make').hidden=F===PHONE;if(F===PHONE)$('bare').textContent='No photos yet. Bouquets are made and photographed on a computer.';
+  const box=$('hang'),all=[...PHOTOS].sort((a,b)=>b[1].at.localeCompare(a[1].at));$('bare').hidden=all.length>0;
   const w=min(W-32,1320),phone=W<760,col=phone?2:clamp(floor(w/265),2,5),cw=w/col,H1=Array(col).fill(0);box.style.width=w+'px';
   const keep=new Set();
   all.forEach(([id,p],n)=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%9973;const q=k=>wave(h*.37+k*7.7);
@@ -568,7 +570,7 @@ async function keepPhoto(){
   const me=shown,{id,url,names,blob}=me,at=new Date().toISOString(),note=t=>{$('wallsay').textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>$('wallsay').textContent='',6000)};me.fresh=false;me.local=true;
   PHOTOS.set(id,{url,names,at,local:true});paste(id,$('photo').getBoundingClientRect());
   const[a,d]=await Promise.all([soon(store),soon(ready)]);
-  if(!a||!d){note('On the wall until you close the page. Only editors can keep photos.');return}
+  if(!a||!d){note('On the wall until you close the page.'+(window.claude?' Only editors can keep photos.':F===PHONE?'':' Save it as a JPEG to keep it.'));return}
   try{const u=await a.upload(blob,{type:'image/jpeg'});await d.doc('photos/'+id).set({asset:u.id,names,at});const q=PHOTOS.get(id);if(q){q.asset=u.id;q.local=false}note('Saved on the wall.')}catch{note('Could not be kept on the wall. You can still save it as a JPEG.')}}
 ready.then(d=>d?.collection('photos').onSnapshot(s=>{const seen=new Set();
   for(const x of s.docs){const v=x.data()||{};seen.add(x.id);if(!/^[\w-]{8,64}$/.test(v.asset||'')||PHOTOS.get(x.id)?.asset)continue;const had=PHOTOS.get(x.id);PHOTOS.set(x.id,{...had,url:had?.url||'/_blob/'+v.asset,asset:v.asset,local:false,at:String(v.at||''),names:(Array.isArray(v.names)?v.names:[]).map(n=>clean(n)).filter(n=>n&&checkName(n)==='ok').slice(0,14)})}
@@ -578,6 +580,7 @@ $('down').onclick=async e=>{const b=e.currentTarget;if(b.textContent!=='Take dow
 $('see').onclick=()=>{if(shown?.fresh)keepPhoto()};$('wallgo').onclick=()=>wall(true);$('make').onclick=()=>{wall(false);studio(true)};
 $('again2').onclick=()=>$('shot').close();
 $('save').onclick=async()=>{const d=await soon(saver,8000),say2=t=>$('saved').textContent=t;
+  if(!d&&!window.claude){const a=document.createElement('a');a.href=shown.url;a.download='spring-garden-bouquet.jpg';a.click();say2('Saved.');return}
   if(!d){say2('Right-click the photo and choose “Save image as…”.');return}
   try{jpeg??=await(await fetch(shown.url)).blob();await d.save({filename:'spring-garden-bouquet.jpg',data:jpeg});say2('Saved.')}catch{say2('Not saved. You can also right-click the photo to save it.')}};
 // the title grows the whole garden again
